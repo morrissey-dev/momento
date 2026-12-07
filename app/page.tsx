@@ -211,11 +211,11 @@ export default function Home() {
         <div className="mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-[#2d211c] px-8 py-16 text-center text-white md:px-16">
 
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#f3b08c]">
-            Make someone's day
+            Make someone&apos;s day
           </p>
 
           <h2 className="mx-auto mt-4 max-w-2xl text-4xl font-bold md:text-5xl">
-            Give them a moment they'll remember.
+            Give them a moment they&apos;ll remember.
           </h2>
 
           <Link

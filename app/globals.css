@@ -3,6 +3,8 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --font-geist-sans: Arial, Helvetica, sans-serif;
+  --font-geist-mono: "Courier New", monospace;
 }
 
 @theme inline {
@@ -22,5 +24,29 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans);
+}
+
+@keyframes momento-fall {
+  0% { transform: translate3d(0, -12vh, 0) rotate(-12deg); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate3d(0, 112vh, 0) rotate(24deg); opacity: 0.9; }
+}
+
+@keyframes momento-reveal {
+  from { opacity: 0; transform: translateY(1.5rem) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.moment-reveal { animation: momento-reveal 700ms ease-out both; }
+
+.moment-fall {
+  animation: momento-fall 9s cubic-bezier(0.35, 0.05, 0.75, 0.6) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moment-fall { display: none; animation: none; }
+  .moment-reveal { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; }
 }
