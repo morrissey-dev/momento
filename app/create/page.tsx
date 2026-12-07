@@ -18,6 +18,13 @@ const themes = [
 const maxPhotoCount = 10;
 const maxFileSize = 5 * 1024 * 1024;
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+const celebrationEmojis = ["🎂", "🎉", "🍰", "🥳"];
+const previewDecorations = Array.from({ length: 24 }, (_, index) => ({
+  emoji: celebrationEmojis[index % celebrationEmojis.length],
+  left: `${(index * 41 + 5) % 92}%`,
+  delay: `${(index % 7) * 0.2}s`,
+  duration: `${8.5 + (index % 4) * 0.1}s`,
+}));
 
 export default function CreatePage() {
   const [step, setStep] = useState(1);
@@ -29,6 +36,7 @@ export default function CreatePage() {
   const [backgroundMemoryId, setBackgroundMemoryId] = useState("");
   const [themeId, setThemeId] = useState("rose");
   const [previewOpened, setPreviewOpened] = useState(false);
+  const [previewCelebrating, setPreviewCelebrating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -41,6 +49,19 @@ export default function CreatePage() {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrls.current.clear();
   }, []);
+
+  useEffect(() => {
+    if (!previewCelebrating) return;
+    const timer = window.setTimeout(() => setPreviewCelebrating(false), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [previewCelebrating]);
+
+  function openPreviewReveal() {
+    setPreviewOpened(true);
+    if (occasion.toLowerCase() === "birthday" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPreviewCelebrating(true);
+    }
+  }
 
   function handlePhotoUpload(event: ChangeEvent<HTMLInputElement>) {
     setError("");
@@ -231,11 +252,14 @@ export default function CreatePage() {
         {step === 3 && <section>
           <div className="mb-5 text-center"><p className="text-sm font-semibold uppercase tracking-widest text-[#d97745]">Step 3 · Preview</p><h1 className="mt-2 text-3xl font-bold">Your {occasion.toLowerCase()} surprise for {recipientName.trim()}</h1><p className="mt-2 text-[#7c6d65]">Preview both the greeting and the revealed message.</p></div>
           <div className={`relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br ${selectedTheme.className} text-white shadow-xl`}>
+            {previewCelebrating && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+              {previewDecorations.map((item, index) => <span key={index} className="moment-fall absolute -top-16 select-none text-3xl sm:text-5xl" style={{ left: item.left, animationDelay: item.delay, animationDuration: item.duration }}>{item.emoji}</span>)}
+            </div>}
             {selectedPhoto && <img src={selectedPhoto.preview} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />}
             <div className="absolute inset-0 -z-10 bg-black/55" />
             <div className="flex min-h-[420px] flex-col items-center justify-center px-5 py-12 text-center sm:min-h-[520px] sm:px-12">
               <p className="text-sm font-semibold uppercase tracking-[0.25em] text-white/75">{occasion}</p>
-              {!previewOpened ? <><h2 className="mt-5 text-4xl font-bold leading-tight sm:text-6xl">{occasion.toLowerCase() === "birthday" ? `Hello, ${recipientName.trim()}. It’s your birthday!` : `Hello, ${recipientName.trim()}. We have a ${occasion.toLowerCase()} surprise for you!`}</h2><button type="button" onClick={() => setPreviewOpened(true)} className="mt-8 rounded-full bg-white px-7 py-4 font-semibold text-stone-900 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2">Click to see your surprise</button></> : <><h2 className="mt-5 text-4xl font-bold leading-tight sm:text-6xl">{occasion.toLowerCase() === "birthday" ? `Happy birthday, ${recipientName.trim()}!` : `A special ${occasion.toLowerCase()} surprise for ${recipientName.trim()}`}</h2>{selectedPhoto && <img src={selectedPhoto.preview} alt="Photo selected for the greeting" className="mt-7 max-h-64 max-w-full rounded-2xl border border-white/40 object-contain shadow-xl" />}<p className="mt-6 max-w-2xl whitespace-pre-wrap text-lg leading-8 text-white/95">{message.trim()}</p>{senderName.trim() && <p className="mt-4 text-white/80">With love, {senderName.trim()}</p>}<button type="button" onClick={() => setPreviewOpened(false)} className="mt-7 rounded-full border border-white/50 px-5 py-3 font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2">Show greeting again</button></>}
+              {!previewOpened ? <><h2 className="mt-5 text-4xl font-bold leading-tight sm:text-6xl">{occasion.toLowerCase() === "birthday" ? `Hello, ${recipientName.trim()}. It’s your birthday!` : `Hello, ${recipientName.trim()}. We have a ${occasion.toLowerCase()} surprise for you!`}</h2><button type="button" onClick={openPreviewReveal} className="mt-8 rounded-full bg-white px-7 py-4 font-semibold text-stone-900 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2">Click to see your surprise</button></> : <><div className={`grid w-full max-w-4xl items-center gap-6 sm:gap-8 ${selectedPhoto ? "sm:grid-cols-[1.1fr_0.9fr]" : "grid-cols-1"}`}><div className={`relative z-10 rounded-3xl border border-white/20 bg-black/65 p-5 shadow-2xl backdrop-blur-sm sm:p-7 ${selectedPhoto ? "sm:-mr-10 sm:pr-12" : ""}`}><p className="text-sm font-semibold uppercase tracking-[0.25em] text-white/75">{occasion}</p><h2 className="mt-3 text-4xl font-bold leading-tight sm:text-5xl">{occasion.toLowerCase() === "birthday" ? `Happy birthday, ${recipientName.trim()}!` : `A special ${occasion.toLowerCase()} surprise for ${recipientName.trim()}`}</h2></div>{selectedPhoto && <img src={selectedPhoto.preview} alt="Photo selected for the greeting" className="relative z-20 mx-auto max-h-72 w-full rounded-2xl border border-white/40 bg-black/80 object-contain shadow-xl" />}</div><p className="mt-6 max-w-2xl whitespace-pre-wrap text-lg leading-8 text-white/95">{message.trim()}</p>{senderName.trim() && <p className="mt-4 text-white/80">With love, {senderName.trim()}</p>}<button type="button" onClick={() => setPreviewOpened(false)} className="mt-7 rounded-full border border-white/50 px-5 py-3 font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2">Show greeting again</button></>}
             </div>
           </div>
           {memories.length > 0 && <section className="mt-6 rounded-2xl bg-white p-5"><h2 className="font-bold">Memory photos</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{memories.map((memory, index) => <figure key={memory.id}><img src={memory.preview} alt={memory.caption || `Memory ${index + 1}`} className="aspect-square w-full rounded-xl object-cover" />{memory.caption && <figcaption className="mt-1 text-sm text-[#7c6d65]">{memory.caption}</figcaption>}</figure>)}</div></section>}

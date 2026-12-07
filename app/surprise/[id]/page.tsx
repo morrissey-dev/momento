@@ -29,7 +29,13 @@ const themes: Record<string, { background: string; accent: string }> = {
   golden: { background: "from-amber-950 via-yellow-900 to-stone-950", accent: "text-yellow-200" },
 };
 
-const decorations = ["🎈", "🎂", "🎈", "🎉", "🎂", "🎈", "✨", "🎂", "🎈", "🎉", "🎂", "🎈"];
+const celebrationEmojis = ["🎂", "🎉", "🍰", "🥳"];
+const decorations = Array.from({ length: 24 }, (_, index) => ({
+  emoji: celebrationEmojis[index % celebrationEmojis.length],
+  left: `${(index * 41 + 5) % 92}%`,
+  delay: `${(index % 7) * 0.2}s`,
+  duration: `${8.5 + (index % 4) * 0.1}s`,
+}));
 
 function occasionLabel(occasion: string) {
   return occasion.trim() || "special occasion";
@@ -119,7 +125,7 @@ export default function SurprisePage() {
   return (
       <main className={`relative min-h-screen overflow-x-hidden bg-gradient-to-br ${theme.background} text-white`}>
       {celebrating && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
-        {decorations.map((item, index) => <span key={index} className="moment-fall absolute -top-16 select-none text-3xl sm:text-5xl" style={{ left: `${(index * 37 + 7) % 96}%`, animationDelay: `${(index % 6) * 0.18}s` }}>{item}</span>)}
+        {decorations.map((item, index) => <span key={index} className="moment-fall absolute -top-16 select-none text-3xl sm:text-5xl" style={{ left: item.left, animationDelay: item.delay, animationDuration: item.duration }}>{item.emoji}</span>)}
       </div>}
 
       {!opened ? (
@@ -138,13 +144,13 @@ export default function SurprisePage() {
           <section aria-labelledby="greeting-title" className="relative isolate overflow-hidden rounded-[2rem] border border-white/15 bg-black/25 shadow-2xl">
             {image && <img src={image} alt="A photo chosen for this surprise" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />}
             <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/35" />
-            <div className="grid min-h-[70vh] items-center gap-8 p-6 sm:p-10 lg:grid-cols-2 lg:p-14">
-              <div className="text-center lg:text-left">
+            <div className="grid min-h-[70vh] items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-0 lg:p-14">
+              <div className="relative z-10 rounded-3xl border border-white/20 bg-black/65 p-6 text-center shadow-2xl backdrop-blur-sm sm:p-8 lg:-mr-12 lg:text-left lg:pr-16">
                 <p className={`text-sm font-semibold uppercase tracking-[0.25em] ${theme.accent}`}>{occasion}</p>
                 <h1 id="greeting-title" className="mt-4 text-5xl font-bold leading-tight drop-shadow-lg sm:text-6xl">{greeting}</h1>
                 <p className="mt-5 text-lg text-white/90">A moment made especially for you.</p>
               </div>
-              {image && <figure className="mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/30 bg-black/20 shadow-2xl">
+              {image && <figure className="relative z-20 mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/40 bg-black/80 shadow-2xl">
                 {/* User supplied images and their public Supabase URLs are intentionally rendered without Next image optimization configuration. */}
                 <img src={image} alt={`${name}, in a photo chosen for this surprise`} className="max-h-[62vh] min-h-64 w-full object-contain" />
                 {backgroundMemory?.caption && <figcaption className="bg-black/60 px-4 py-3 text-center text-sm text-white">{backgroundMemory.caption}</figcaption>}
