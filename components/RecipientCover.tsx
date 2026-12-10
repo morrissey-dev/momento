@@ -3,6 +3,9 @@
 /* eslint-disable @next/next/no-img-element -- Public Supabase URLs and local previews are intentionally rendered directly. */
 
 import CelebrationEffects from "@/components/poster/CelebrationEffects";
+import RecipientPhotoFilmstrip from "@/components/RecipientPhotoFilmstrip";
+
+type CoverMemory = { id: string; image_url: string; caption?: string | null; use_in_filmstrip?: boolean | null };
 
 type RecipientCoverProps = {
   occasion: string;
@@ -15,6 +18,7 @@ type RecipientCoverProps = {
   foregroundScale?: number;
   foregroundFit?: "contain" | "cover";
   celebrationIntensity?: string;
+  photos: CoverMemory[];
   onOpen: () => void;
 };
 
@@ -29,6 +33,7 @@ export default function RecipientCover({
   foregroundScale = 100,
   foregroundFit = "contain",
   celebrationIntensity = "festive",
+  photos,
   onOpen,
 }: RecipientCoverProps) {
   const lowerOccasion = occasion.trim().toLowerCase();
@@ -44,13 +49,16 @@ export default function RecipientCover({
           src={backgroundImageUrl}
           alt=""
           decoding="async"
-          className="recipient-cover__background absolute right-0 top-0 h-full w-[78%] object-cover"
+          className="recipient-cover__background absolute right-0 top-0 z-0 h-full w-[78%] object-cover"
           style={{ objectPosition: "62% 38%" }}
         />
       ) : (
         <div className="recipient-cover__illustration absolute inset-0" aria-hidden="true" />
       )}
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(248,237,229,.98)_0%,rgba(248,237,229,.86)_34%,rgba(248,237,229,.08)_72%,rgba(248,237,229,.18)_100%),linear-gradient(180deg,rgba(255,248,243,.08),rgba(69,35,43,.12))]" />
+      {photos.some((photo) => photo.use_in_filmstrip === true) && (
+        <RecipientPhotoFilmstrip photos={photos} className="recipient-cover__filmstrip" />
+      )}
+      <div className="recipient-cover__veil absolute inset-0 z-[2] bg-[linear-gradient(90deg,rgba(248,237,229,.96)_0%,rgba(248,237,229,.78)_34%,rgba(248,237,229,.08)_72%,rgba(248,237,229,.18)_100%),linear-gradient(180deg,rgba(255,248,243,.08),rgba(69,35,43,.12))]" />
 
       {foregroundImageUrl && (
         <figure

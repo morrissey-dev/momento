@@ -75,6 +75,9 @@ export default function CreatePage() {
   const selectedPhoto = memories.find((item) => item.id === backgroundMemoryId) || memories[0] || null;
   const selectedForegroundPhoto = memories.find((item) => item.id === foregroundMemoryId) || selectedPhoto;
   const selectedPosterBackgroundPhoto = memories.find((item) => item.id === posterBackgroundMemoryId) || selectedPhoto;
+  const selectedForegroundPhotoId = selectedForegroundPhoto?.id ?? null;
+  const selectedForegroundPhotoPreview = selectedForegroundPhoto?.preview ?? null;
+  const selectedForegroundCutoutPreview = selectedForegroundPhoto?.cutoutPreview ?? null;
   const isBirthdayOccasion = occasion.trim().toLowerCase() === "birthday";
   const birthdayDayValue = recipientBirthdayDay ? Number(recipientBirthdayDay) : null;
   const birthdayMonthValue = recipientBirthdayMonth ? Number(recipientBirthdayMonth) : null;
@@ -91,12 +94,20 @@ export default function CreatePage() {
 
   useEffect(() => {
     let active = true;
-    if (!selectedForegroundPhoto || selectedForegroundPhoto.cutoutPreview) return;
-    void detectImageTransparency(selectedForegroundPhoto.preview).then((hasTransparency) => {
+    setPosterForegroundIsCutout(false);
+
+    if (!selectedForegroundPhotoId) return;
+    if (selectedForegroundCutoutPreview) {
+      setPosterForegroundIsCutout(true);
+      return;
+    }
+    if (!selectedForegroundPhotoPreview) return;
+
+    void detectImageTransparency(selectedForegroundPhotoPreview).then((hasTransparency) => {
       if (active) setPosterForegroundIsCutout(hasTransparency);
     });
     return () => { active = false; };
-  }, [selectedForegroundPhoto]);
+  }, [selectedForegroundPhotoId, selectedForegroundPhotoPreview, selectedForegroundCutoutPreview]);
 
   function openPreviewReveal() {
     setPreviewOpened(true);
@@ -166,6 +177,7 @@ export default function CreatePage() {
     }
     setMemories((current) => current.filter((item) => item.id !== id));
     if (backgroundMemoryId === id) setBackgroundMemoryId("");
+    if (posterBackgroundMemoryId === id) setPosterBackgroundMemoryId("");
     if (foregroundMemoryId === id) setForegroundMemoryId("");
     if (backgroundRemovalFeedback?.memoryId === id) setBackgroundRemovalFeedback(null);
   }
@@ -179,7 +191,6 @@ export default function CreatePage() {
     setMemories((current) => current.map((item) => item.id === id
       ? { ...item, cutoutFile: null, cutoutPreview: null }
       : item));
-    if (foregroundMemoryId === id) setPosterForegroundIsCutout(false);
     setBackgroundRemovalFeedback(null);
   }
 
@@ -228,7 +239,6 @@ export default function CreatePage() {
       setMemories((current) => current.map((item) => item.id === id
         ? { ...item, cutoutFile, cutoutPreview }
         : item));
-      if (foregroundMemoryId === id) setPosterForegroundIsCutout(true);
       setBackgroundRemovalFeedback({ memoryId: id, kind: "success", message: "Cutout ready. The original photo is unchanged." });
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : "Background removal failed unexpectedly.";
@@ -302,6 +312,7 @@ export default function CreatePage() {
         music_url: null,
         theme: themeId,
         background_image_url: selectedPhoto ? uploaded.get(selectedPhoto.id) || null : null,
+        poster_background_image_url: selectedPosterBackgroundPhoto ? uploaded.get(selectedPosterBackgroundPhoto.id) || null : null,
         poster_foreground_image_url: foregroundImageUrl,
         poster_foreground_is_cutout: posterForegroundIsCutout,
         poster_top_heading: posterTopHeading.trim(),
@@ -476,7 +487,7 @@ export default function CreatePage() {
                 <label className="inline-flex items-center gap-2"><input type="radio" name="greeting-photo" checked={(backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setBackgroundMemoryId(memory.id)} className="accent-[#d97745]" /> Greeting background</label>
                 <label className="inline-flex items-center gap-2"><input type="radio" name="poster-background-photo" checked={(posterBackgroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setPosterBackgroundMemoryId(memory.id)} className="accent-[#d97745]" /> Poster background portrait</label>
                 <label className="inline-flex items-center gap-2"><input type="radio" name="foreground-photo" checked={(foregroundMemoryId || posterBackgroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setForegroundMemoryId(memory.id)} className="accent-[#d97745]" /> Poster foreground portrait</label>
-                <label className="inline-flex items-start gap-2"><input type="checkbox" checked={memory.useInFilmstrip} onChange={(event) => setMemories((current) => current.map((item) => item.id === memory.id ? { ...item, useInFilmstrip: event.target.checked } : item))} className="mt-1 accent-[#d97745]" /><span><strong>Face-free filmstrip photograph</strong><br /><span className="text-[#7c6d65]">Confirm that this photo contains no identifiable human faces before enabling it.</span></span></label>
+                <label className="inline-flex items-start gap-2"><input type="checkbox" checked={memory.useInFilmstrip} onChange={(event) => setMemories((current) => current.map((item) => item.id === memory.id ? { ...item, useInFilmstrip: event.target.checked } : item))} className="mt-1 accent-[#d97745]" /><span><strong>Use in moving filmstrip</strong><br /><span className="text-[#7c6d65]">Only select photos with no identifiable faces. This is a manual check; Momento does not automatically detect faces.</span></span></label>
               </fieldset>
               {!memory.cutoutFile ? (
                 <div className="mt-4 rounded-xl border border-[#eaded5] bg-[#fffaf5] p-3">
@@ -614,6 +625,7 @@ export default function CreatePage() {
               foregroundScale={posterForegroundScale}
               foregroundFit={posterForegroundFit}
               celebrationIntensity={posterCelebrationIntensity}
+              photos={memories.map((memory) => ({ id: memory.id, image_url: memory.preview, caption: memory.caption, use_in_filmstrip: memory.useInFilmstrip }))}
               onOpen={openPreviewReveal}
             />
           ) : <div className="relative isolate overflow-hidden rounded-[2rem]">
@@ -624,11 +636,7 @@ export default function CreatePage() {
               message={message}
               theme={themeId}
               imageUrl={selectedPosterBackgroundPhoto?.preview || selectedPhoto?.preview || null}
-              foregroundImageUrl={selectedForegroundPhoto?.cutoutPreview || (
-                selectedForegroundPhoto && ["image/png", "image/webp"].includes(selectedForegroundPhoto.file.type)
-                  ? selectedForegroundPhoto.preview
-                  : null
-              )}
+              foregroundImageUrl={selectedForegroundPhoto?.cutoutPreview || selectedForegroundPhoto?.preview || null}
               posterForegroundIsCutout={posterForegroundIsCutout}
               posterTopHeading={posterTopHeading}
               posterSupportingMessage={posterSupportingMessage}

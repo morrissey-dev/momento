@@ -12,6 +12,7 @@ create table if not exists public.surprises (
   music_url text,
   theme text,
   background_image_url text,
+  poster_background_image_url text,
   poster_foreground_image_url text,
   poster_foreground_is_cutout boolean not null default false,
   poster_top_heading text check (poster_top_heading is null or char_length(poster_top_heading) <= 100),
@@ -44,6 +45,7 @@ create table if not exists public.memories (
 alter table public.surprises add column if not exists music_url text;
 alter table public.surprises add column if not exists theme text;
 alter table public.surprises add column if not exists background_image_url text;
+alter table public.surprises add column if not exists poster_background_image_url text;
 alter table public.surprises add column if not exists recipient_birthday_day smallint check (recipient_birthday_day is null or recipient_birthday_day between 1 and 31);
 alter table public.surprises add column if not exists recipient_birthday_month smallint check (recipient_birthday_month is null or recipient_birthday_month between 1 and 12);
 alter table public.surprises add column if not exists poster_foreground_image_url text;
@@ -142,6 +144,7 @@ as $$
       'music_url', s.music_url,
       'theme', s.theme,
       'background_image_url', s.background_image_url,
+      'poster_background_image_url', s.poster_background_image_url,
       'poster_foreground_image_url', s.poster_foreground_image_url,
       'poster_foreground_is_cutout', s.poster_foreground_is_cutout,
       'poster_top_heading', s.poster_top_heading,
