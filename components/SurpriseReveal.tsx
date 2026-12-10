@@ -1,19 +1,14 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- Preview uses local object URLs and recipients use public Supabase image URLs. */
-
 import { useEffect, useState } from "react";
 import CelebrationEffects from "@/components/poster/CelebrationEffects";
 import RecipientPhotoFilmstrip from "@/components/RecipientPhotoFilmstrip";
 import RecipientPoster from "@/components/poster/RecipientPoster";
 import { normalizeCelebrationIntensity } from "@/lib/celebration";
+import { detectImageTransparency, mayContainTransparency } from "@/lib/imageTransparency";
 import { getPosterCopyDefaults } from "@/lib/posterCopy";
 
-type RevealMemory = { id: string; image_url: string; caption: string | null };
-
-function mayContainTransparency(url: string) {
-  return url.startsWith("blob:") || /\.(?:png|webp)(?:[?#]|$)/i.test(url);
-}
+type RevealMemory = { id: string; image_url: string; caption: string | null; use_in_filmstrip?: boolean | null };
 
 type SurpriseRevealProps = {
   occasion: string;
@@ -25,6 +20,7 @@ type SurpriseRevealProps = {
   imageAlt?: string;
   foregroundImageUrl?: string | null;
   foregroundImageAlt?: string;
+  posterForegroundIsCutout?: boolean | null;
   posterTopHeading?: string | null;
   posterSupportingMessage?: string | null;
   posterDateBadge?: string | null;
@@ -47,24 +43,16 @@ type SurpriseRevealProps = {
   musicUrl?: string | null;
 };
 
-const themeStyles: Record<string, { background: string; accent: string }> = {
-  rose: { background: "from-rose-50 via-orange-50 to-amber-50", accent: "text-rose-800" },
-  sunset: { background: "from-orange-50 via-rose-50 to-amber-50", accent: "text-orange-800" },
-  lavender: { background: "from-violet-50 via-rose-50 to-amber-50", accent: "text-violet-800" },
-  midnight: { background: "from-slate-100 via-sky-50 to-rose-50", accent: "text-slate-800" },
-  golden: { background: "from-amber-50 via-yellow-50 to-orange-50", accent: "text-amber-900" },
-};
-
 export default function SurpriseReveal({
   occasion,
   recipientName,
   senderName,
   message,
-  theme,
   imageUrl,
   imageAlt,
   foregroundImageUrl,
   foregroundImageAlt,
+  posterForegroundIsCutout,
   posterTopHeading,
   posterSupportingMessage,
   posterDateBadge,
@@ -89,18 +77,17 @@ export default function SurpriseReveal({
   const [posterBurstPlayed, setPosterBurstPlayed] = useState(false);
   const [posterBurstVisible, setPosterBurstVisible] = useState(false);
   const [finaleBurstActive, setFinaleBurstActive] = useState(false);
+  const [detectedForegroundIsCutout, setDetectedForegroundIsCutout] = useState(posterForegroundIsCutout === true);
   const intensity = normalizeCelebrationIntensity(celebrationIntensity);
-  const selectedTheme = themeStyles[theme] || themeStyles.rose;
   const readableName = recipientName.trim() || "there";
   const posterBackground = imageUrl || memories[0]?.image_url || null;
-  const posterForeground = foregroundImageUrl && mayContainTransparency(foregroundImageUrl)
-    ? foregroundImageUrl
-    : null;
+  const posterForeground = foregroundImageUrl || null;
+  const foregroundIsCutout = posterForegroundIsCutout === true || detectedForegroundIsCutout;
   const foregroundFit = posterForegroundFit === "cover" ? "cover" : "contain";
   const lowerOccasion = occasion.trim().toLowerCase();
   const defaultPosterCopy = getPosterCopyDefaults(occasion);
-  const posterTopLine = posterTopHeading == null ? defaultPosterCopy.topHeading : posterTopHeading;
-  const posterSupport = posterSupportingMessage == null ? defaultPosterCopy.supportingMessage : posterSupportingMessage;
+  const posterTopLine = (posterTopHeading == null ? defaultPosterCopy.topHeading : posterTopHeading) || "";
+  const posterSupport = (posterSupportingMessage == null ? defaultPosterCopy.supportingMessage : posterSupportingMessage) || "";
   const occasionHeading =
     lowerOccasion === "birthday"
       ? "Happy Birthday"
@@ -154,45 +141,37 @@ export default function SurpriseReveal({
     return () => window.clearTimeout(timeout);
   }, [finaleBurstActive]);
 
+  useEffect(() => {
+    let active = true;
+    if (posterForegroundIsCutout === true) return;
+    if (!foregroundImageUrl || !mayContainTransparency(foregroundImageUrl)) return;
+    void detectImageTransparency(foregroundImageUrl).then((hasTransparency) => {
+      if (active) setDetectedForegroundIsCutout(hasTransparency);
+    });
+    return () => { active = false; };
+  }, [foregroundImageUrl, posterForegroundIsCutout]);
+
   if (stage === 3) {
     return (
       <section className="recipient-note relative isolate min-h-[calc(100vh-3rem)] overflow-hidden rounded-[2rem] sm:min-h-[calc(100vh-5rem)]">
         <RecipientPhotoFilmstrip photos={memories} />
         <CelebrationEffects occasion={occasion} intensity={intensity} burstActive={finaleBurstActive} mode="finale" />
-        <div className="relative z-10 mx-auto flex min-h-[calc(100vh-3rem)] max-w-3xl flex-col items-center justify-center gap-8 px-4 py-10 sm:min-h-[calc(100vh-5rem)] sm:px-8">
-          <article className="recipient-note__content w-full rounded-[2rem] border border-white/80 bg-white/92 p-6 shadow-[0_24px_80px_rgba(37,25,20,0.28)] backdrop-blur-xl sm:p-10">
-            <p className={`text-center text-xs font-bold uppercase tracking-[0.28em] ${selectedTheme.accent}`}>{occasionAccent}</p>
-            <h1 className="mt-4 text-center font-serif text-4xl font-bold text-stone-950 sm:text-5xl">{noteHeading}</h1>
-            <p className="mx-auto mt-3 max-w-lg text-center text-sm font-semibold uppercase tracking-[0.22em] text-stone-500">For {readableName}</p>
-            <div className="mt-7 rounded-[1.5rem] border border-stone-200/80 bg-[#fffdf9]/90 px-5 py-6 sm:px-8 sm:py-8">
-              <p className="whitespace-pre-wrap text-base leading-8 text-stone-800 sm:text-lg sm:leading-9">{message.trim() || "A special message was created just for you."}</p>
-              {senderName.trim() && <p className="mt-7 text-right font-semibold text-stone-700">With love, <span className="ml-1 font-serif text-2xl italic text-stone-950">{senderName.trim()}</span></p>}
-              {musicUrl && <a href={musicUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex rounded-full border border-stone-400 px-4 py-2 text-sm font-semibold text-stone-800 underline-offset-4 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-800">Open your music link<span className="sr-only"> (opens in a new tab)</span></a>}
-            </div>
+        <div className="relative z-10 mx-auto flex min-h-[calc(100vh-3rem)] max-w-5xl flex-col items-center justify-center px-4 py-10 sm:min-h-[calc(100vh-5rem)] sm:px-8">
+          <article
+            className="recipient-note__content w-full max-w-3xl border-y border-[#fffaf2]/70 bg-[linear-gradient(135deg,rgba(72,40,45,.88),rgba(43,30,32,.74))] px-6 py-8 text-[#fffaf3] shadow-[0_30px_100px_rgba(25,14,16,.38)] backdrop-blur-[3px] sm:px-12 sm:py-12"
+            style={posterBackground ? { backgroundImage: `linear-gradient(135deg,rgba(72,40,45,.88),rgba(43,30,32,.74)),url("${posterBackground}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+          >
+            <p className="text-center text-xs font-bold uppercase tracking-[0.32em] text-[#ead8b7]">{occasionAccent}</p>
+            <h1 className="mt-4 text-center font-serif text-4xl font-bold sm:text-6xl">{noteHeading}</h1>
+            <p className="mx-auto mt-3 max-w-lg text-center text-sm font-semibold uppercase tracking-[0.22em] text-[#e8d7d2]">For {readableName}</p>
+            <p className="mt-8 whitespace-pre-wrap text-base leading-8 text-[#fffaf6] sm:text-lg sm:leading-9">{message.trim() || "A special message was created just for you."}</p>
+            {senderName.trim() && <p className="mt-8 text-right font-semibold text-[#ead8b7]">With love, <span className="ml-1 font-serif text-3xl italic text-[#fffaf3]">{senderName.trim()}</span></p>}
+            {musicUrl && <a href={musicUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex rounded-full border border-[#fffaf3]/55 px-5 py-3 text-sm font-semibold text-[#fffaf3] underline-offset-4 hover:bg-[#fffaf3]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#fffaf3]">Open your music link<span className="sr-only"> (opens in a new tab)</span></a>}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               {onStageChange && <button type="button" onClick={() => { setFinaleBurstActive(false); onStageChange(2); }} className="rounded-full border border-stone-400 bg-white/75 px-5 py-3 text-sm font-bold text-stone-800 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-800">Back to the poster</button>}
               {onShowGreeting && <button type="button" onClick={onShowGreeting} className="rounded-full px-5 py-3 text-sm font-semibold text-stone-700 underline underline-offset-4 hover:text-stone-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">Back to greeting</button>}
             </div>
           </article>
-          {memories.length > 0 && (
-            <section aria-labelledby="memories-title" className="w-full rounded-[2rem] border border-white/80 bg-white/92 p-5 shadow-[0_24px_80px_rgba(37,25,20,0.2)] backdrop-blur-xl sm:p-8">
-              <h2 id="memories-title" className="text-center font-serif text-3xl font-bold text-stone-900">Little moments together</h2>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {memories.map((memory, index) => (
-                  <figure key={memory.id} className="overflow-hidden rounded-2xl border border-rose-100 bg-[#fffaf7] shadow-sm">
-                    <img
-                      src={memory.image_url}
-                      alt={memory.caption?.trim() || `Memory ${index + 1}`}
-                      loading="lazy"
-                      decoding="async"
-                      className="aspect-square w-full object-cover"
-                    />
-                    {memory.caption?.trim() && <figcaption className="px-4 py-3 text-sm leading-6 text-stone-700">{memory.caption.trim()}</figcaption>}
-                  </figure>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
       </section>
     );
@@ -211,6 +190,7 @@ export default function SurpriseReveal({
         backgroundImageUrl={posterBackground}
         foregroundImageUrl={posterForeground}
         foregroundImageAlt={foregroundImageAlt || imageAlt || `Photo chosen for ${readableName}`}
+        foregroundIsCutout={foregroundIsCutout}
         backgroundPositionX={posterBackgroundPositionX ?? 68}
         backgroundPositionY={posterBackgroundPositionY ?? 35}
         backgroundOpacity={posterBackgroundOpacity ?? 55}

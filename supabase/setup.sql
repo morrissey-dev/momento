@@ -13,6 +13,7 @@ create table if not exists public.surprises (
   theme text,
   background_image_url text,
   poster_foreground_image_url text,
+  poster_foreground_is_cutout boolean not null default false,
   poster_top_heading text check (poster_top_heading is null or char_length(poster_top_heading) <= 100),
   poster_supporting_message text check (poster_supporting_message is null or char_length(poster_supporting_message) <= 300),
   poster_date_badge text check (poster_date_badge is null or char_length(poster_date_badge) <= 30),
@@ -35,6 +36,7 @@ create table if not exists public.memories (
   surprise_id uuid not null references public.surprises(id) on delete cascade,
   image_url text not null,
   caption text check (caption is null or char_length(caption) <= 300),
+  use_in_filmstrip boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -45,6 +47,7 @@ alter table public.surprises add column if not exists background_image_url text;
 alter table public.surprises add column if not exists recipient_birthday_day smallint check (recipient_birthday_day is null or recipient_birthday_day between 1 and 31);
 alter table public.surprises add column if not exists recipient_birthday_month smallint check (recipient_birthday_month is null or recipient_birthday_month between 1 and 12);
 alter table public.surprises add column if not exists poster_foreground_image_url text;
+alter table public.surprises add column if not exists poster_foreground_is_cutout boolean not null default false;
 alter table public.surprises add column if not exists poster_top_heading text check (poster_top_heading is null or char_length(poster_top_heading) <= 100);
 alter table public.surprises add column if not exists poster_supporting_message text check (poster_supporting_message is null or char_length(poster_supporting_message) <= 300);
 alter table public.surprises add column if not exists poster_date_badge text check (poster_date_badge is null or char_length(poster_date_badge) <= 30);
@@ -62,6 +65,7 @@ alter table public.surprises add column if not exists poster_text_position_x int
 alter table public.surprises add column if not exists poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 10);
 alter table public.memories add column if not exists id uuid default gen_random_uuid();
 alter table public.memories add column if not exists caption text;
+alter table public.memories add column if not exists use_in_filmstrip boolean not null default false;
 
 do $$
 begin
@@ -139,6 +143,7 @@ as $$
       'theme', s.theme,
       'background_image_url', s.background_image_url,
       'poster_foreground_image_url', s.poster_foreground_image_url,
+      'poster_foreground_is_cutout', s.poster_foreground_is_cutout,
       'poster_top_heading', s.poster_top_heading,
       'poster_supporting_message', s.poster_supporting_message,
       'poster_date_badge', s.poster_date_badge,
@@ -159,7 +164,8 @@ as $$
       select jsonb_agg(jsonb_build_object(
         'id', m.id,
         'image_url', m.image_url,
-        'caption', m.caption
+        'caption', m.caption,
+        'use_in_filmstrip', m.use_in_filmstrip
       ))
       from public.memories as m
       where m.surprise_id = s.id

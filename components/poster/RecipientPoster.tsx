@@ -13,6 +13,7 @@ type RecipientPosterProps = {
   backgroundImageUrl: string | null;
   foregroundImageUrl: string | null;
   foregroundImageAlt: string;
+  foregroundIsCutout: boolean;
   backgroundPositionX: number;
   backgroundPositionY: number;
   backgroundOpacity: number;
@@ -37,6 +38,7 @@ export default function RecipientPoster({
   backgroundImageUrl,
   foregroundImageUrl,
   foregroundImageAlt,
+  foregroundIsCutout,
   backgroundPositionX,
   backgroundPositionY,
   backgroundOpacity,
@@ -103,7 +105,7 @@ export default function RecipientPoster({
 
       {foregroundImageUrl && (
         <figure
-          className="recipient-poster__foreground pointer-events-none absolute h-[88%] w-[53%] overflow-hidden"
+          className={`recipient-poster__foreground pointer-events-none absolute h-[88%] w-[53%] ${foregroundIsCutout ? "overflow-visible" : "overflow-hidden rounded-t-[7rem] border-[5px] border-[#fff9f2]/70 bg-[#dba9a1]/20 p-2 shadow-[0_10px_28px_rgba(74,38,38,.18)]"}`}
           style={{
             zIndex: foregroundOnTop ? 10 : 4,
             left: `${foregroundPositionX}%`,

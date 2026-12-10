@@ -4,6 +4,7 @@ type FilmstripPhoto = {
   id: string;
   image_url: string;
   caption?: string | null;
+  use_in_filmstrip?: boolean | null;
 };
 
 export default function RecipientPhotoFilmstrip({
@@ -13,19 +14,17 @@ export default function RecipientPhotoFilmstrip({
   photos: FilmstripPhoto[];
   className?: string;
 }) {
-  if (!photos.length) {
+  const eligiblePhotos = photos.filter((photo) => photo.use_in_filmstrip === true);
+  if (!eligiblePhotos.length) {
     return (
-      <div
-        aria-hidden="true"
-        className={`recipient-filmstrip-fallback ${className}`}
-      >
-        <div className="recipient-fallback-orbit recipient-fallback-orbit-one" />
-        <div className="recipient-fallback-orbit recipient-fallback-orbit-two" />
+      <div aria-hidden="true" className={`recipient-filmstrip-fallback ${className}`}>
+        <div className="recipient-filmstrip-fallback-reel reel-one" />
+        <div className="recipient-filmstrip-fallback-reel reel-two" />
       </div>
     );
   }
 
-  const sets = [photos, [...photos].reverse(), photos];
+  const sets = [eligiblePhotos, [...eligiblePhotos].reverse()];
 
   return (
     <div aria-hidden="true" className={`recipient-filmstrip ${className}`}>

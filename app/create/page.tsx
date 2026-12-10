@@ -5,6 +5,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import SurpriseReveal from "@/components/SurpriseReveal";
+import RecipientCover from "@/components/RecipientCover";
+import { detectImageTransparency } from "@/lib/imageTransparency";
 import { birthdayMonths, formatBirthdayBadge, getMaximumBirthdayDay, isValidBirthday } from "@/lib/birthday";
 import { celebrationIntensityOptions, type CelebrationIntensity } from "@/lib/celebration";
 import { getPosterCopyDefaults } from "@/lib/posterCopy";
@@ -18,6 +20,7 @@ type MemoryDraft = {
   cutoutFile: File | null;
   cutoutPreview: string | null;
   allowBackgroundRemoval: boolean;
+  useInFilmstrip: boolean;
 };
 type BackgroundRemovalFeedback = { memoryId: string; kind: "error" | "success"; message: string };
 const occasions = ["Birthday", "Graduation", "Achievement", "Appreciation", "Friendship", "Farewell", "Congratulations", "Just Because"];
@@ -43,6 +46,8 @@ export default function CreatePage() {
   const [memories, setMemories] = useState<MemoryDraft[]>([]);
   const [backgroundMemoryId, setBackgroundMemoryId] = useState("");
   const [foregroundMemoryId, setForegroundMemoryId] = useState("");
+  const [posterBackgroundMemoryId, setPosterBackgroundMemoryId] = useState("");
+  const [posterForegroundIsCutout, setPosterForegroundIsCutout] = useState(false);
   const [posterBackgroundX, setPosterBackgroundX] = useState(68);
   const [posterBackgroundY, setPosterBackgroundY] = useState(35);
   const [posterBackgroundOpacity, setPosterBackgroundOpacity] = useState(55);
@@ -67,9 +72,9 @@ export default function CreatePage() {
   const [notice, setNotice] = useState("");
   const [shareLink, setShareLink] = useState("");
   const objectUrls = useRef(new Set<string>());
-  const selectedTheme = themes.find((item) => item.id === themeId) || themes[0];
   const selectedPhoto = memories.find((item) => item.id === backgroundMemoryId) || memories[0] || null;
   const selectedForegroundPhoto = memories.find((item) => item.id === foregroundMemoryId) || selectedPhoto;
+  const selectedPosterBackgroundPhoto = memories.find((item) => item.id === posterBackgroundMemoryId) || selectedPhoto;
   const isBirthdayOccasion = occasion.trim().toLowerCase() === "birthday";
   const birthdayDayValue = recipientBirthdayDay ? Number(recipientBirthdayDay) : null;
   const birthdayMonthValue = recipientBirthdayMonth ? Number(recipientBirthdayMonth) : null;
@@ -83,6 +88,15 @@ export default function CreatePage() {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrls.current.clear();
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!selectedForegroundPhoto || selectedForegroundPhoto.cutoutPreview) return;
+    void detectImageTransparency(selectedForegroundPhoto.preview).then((hasTransparency) => {
+      if (active) setPosterForegroundIsCutout(hasTransparency);
+    });
+    return () => { active = false; };
+  }, [selectedForegroundPhoto]);
 
   function openPreviewReveal() {
     setPreviewOpened(true);
@@ -133,6 +147,7 @@ export default function CreatePage() {
         cutoutFile: null,
         cutoutPreview: null,
         allowBackgroundRemoval: false,
+        useInFilmstrip: false,
       });
     }
     if (accepted.length) setMemories((current) => [...current, ...accepted]);
@@ -164,6 +179,7 @@ export default function CreatePage() {
     setMemories((current) => current.map((item) => item.id === id
       ? { ...item, cutoutFile: null, cutoutPreview: null }
       : item));
+    if (foregroundMemoryId === id) setPosterForegroundIsCutout(false);
     setBackgroundRemovalFeedback(null);
   }
 
@@ -212,6 +228,7 @@ export default function CreatePage() {
       setMemories((current) => current.map((item) => item.id === id
         ? { ...item, cutoutFile, cutoutPreview }
         : item));
+      if (foregroundMemoryId === id) setPosterForegroundIsCutout(true);
       setBackgroundRemovalFeedback({ memoryId: id, kind: "success", message: "Cutout ready. The original photo is unchanged." });
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : "Background removal failed unexpectedly.";
@@ -286,6 +303,7 @@ export default function CreatePage() {
         theme: themeId,
         background_image_url: selectedPhoto ? uploaded.get(selectedPhoto.id) || null : null,
         poster_foreground_image_url: foregroundImageUrl,
+        poster_foreground_is_cutout: posterForegroundIsCutout,
         poster_top_heading: posterTopHeading.trim(),
         poster_supporting_message: posterSupportingMessage.trim(),
         poster_date_badge: posterDateBadge.trim() || null,
@@ -310,6 +328,7 @@ export default function CreatePage() {
           surprise_id: surpriseId,
           image_url: uploaded.get(memory.id),
           caption: memory.caption.trim() || null,
+          use_in_filmstrip: memory.useInFilmstrip,
         }));
         const { error: memoryError } = await supabase.from("memories").insert(rows);
         if (memoryError) throw new Error(`Could not save the photo captions: ${memoryError.message}`);
@@ -452,8 +471,13 @@ export default function CreatePage() {
             </div>
             <div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-3"><strong>Photo {index + 1}</strong><button type="button" disabled={processingMemoryId === memory.id} onClick={() => removeMemory(memory.id)} className="rounded px-2 py-1 text-sm font-semibold text-red-700 underline disabled:cursor-wait disabled:opacity-50 focus-visible:outline focus-visible:outline-2">Remove</button></div>
               <label htmlFor={`caption-${memory.id}`} className="mt-3 block text-sm font-medium">Caption (optional)</label><input id={`caption-${memory.id}`} maxLength={300} value={memory.caption} onChange={(event) => updateCaption(memory.id, event.target.value)} placeholder="Add a caption" className="mt-1 w-full rounded-lg border border-[#d9c9bf] px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]" />
-              <label className="mt-3 inline-flex items-center gap-2 text-sm"><input type="radio" name="background-photo" checked={(backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setBackgroundMemoryId(memory.id)} className="accent-[#d97745]" /> Use as greeting photo</label>
-              <label className="mt-2 inline-flex items-center gap-2 text-sm"><input type="radio" name="foreground-photo" checked={(foregroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setForegroundMemoryId(memory.id)} className="accent-[#d97745]" /> Use as poster foreground photo</label>
+              <fieldset className="mt-3 grid gap-2 rounded-xl border border-[#eaded5] p-3 text-sm">
+                <legend className="px-1 font-semibold">Photo role</legend>
+                <label className="inline-flex items-center gap-2"><input type="radio" name="greeting-photo" checked={(backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setBackgroundMemoryId(memory.id)} className="accent-[#d97745]" /> Greeting background</label>
+                <label className="inline-flex items-center gap-2"><input type="radio" name="poster-background-photo" checked={(posterBackgroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setPosterBackgroundMemoryId(memory.id)} className="accent-[#d97745]" /> Poster background portrait</label>
+                <label className="inline-flex items-center gap-2"><input type="radio" name="foreground-photo" checked={(foregroundMemoryId || posterBackgroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setForegroundMemoryId(memory.id)} className="accent-[#d97745]" /> Poster foreground portrait</label>
+                <label className="inline-flex items-start gap-2"><input type="checkbox" checked={memory.useInFilmstrip} onChange={(event) => setMemories((current) => current.map((item) => item.id === memory.id ? { ...item, useInFilmstrip: event.target.checked } : item))} className="mt-1 accent-[#d97745]" /><span><strong>Face-free filmstrip photograph</strong><br /><span className="text-[#7c6d65]">Confirm that this photo contains no identifiable human faces before enabling it.</span></span></label>
+              </fieldset>
               {!memory.cutoutFile ? (
                 <div className="mt-4 rounded-xl border border-[#eaded5] bg-[#fffaf5] p-3">
                   <p className="text-sm text-[#594a42]">Optional AI cutout: this selected photo is sent to Leonardo AI’s Remove BG service only after you consent and request processing.</p>
@@ -578,23 +602,34 @@ export default function CreatePage() {
 
         {step === 3 && <section>
           <div className="mb-5 text-center"><p className="text-sm font-semibold uppercase tracking-widest text-[#d97745]">Step 3 · Preview</p><h1 className="mx-auto mt-2 max-w-3xl break-words text-3xl font-bold">Your {occasion.toLowerCase()} surprise for {recipientName.trim()}</h1><p className="mt-2 text-[#7c6d65]">Preview both the greeting and the revealed message.</p></div>
-          {!previewOpened ? <div className={`relative isolate flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-gradient-to-br ${selectedTheme.className} px-5 py-12 text-center text-white shadow-xl sm:min-h-[520px] sm:px-12`}>
-            {selectedPhoto && <img src={selectedPhoto.preview} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />}
-            <div className="absolute inset-0 bg-black/65" />
-            <div className="relative z-10"><p className="text-sm font-semibold uppercase tracking-[0.25em] text-white/75">{occasion}</p><h2 className="mt-5 text-4xl font-bold leading-tight sm:text-6xl">{occasion.toLowerCase() === "birthday" ? `Hello, ${recipientName.trim()}. It’s your birthday!` : `Hello, ${recipientName.trim()}. We have a ${occasion.toLowerCase()} surprise for you!`}</h2><button type="button" onClick={openPreviewReveal} className="mt-8 rounded-full bg-white px-7 py-4 font-semibold text-stone-900 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2">Click to see your surprise</button></div>
-          </div> : <div className="relative isolate overflow-hidden rounded-[2rem]">
+          {!previewOpened ? (
+            <RecipientCover
+              occasion={occasion}
+              recipientName={recipientName.trim() || "there"}
+              backgroundImageUrl={selectedPhoto?.preview || null}
+              foregroundImageUrl={selectedForegroundPhoto?.cutoutPreview || selectedForegroundPhoto?.preview || null}
+              foregroundIsCutout={posterForegroundIsCutout}
+              foregroundPositionX={posterForegroundX}
+              foregroundPositionY={posterForegroundY}
+              foregroundScale={posterForegroundScale}
+              foregroundFit={posterForegroundFit}
+              celebrationIntensity={posterCelebrationIntensity}
+              onOpen={openPreviewReveal}
+            />
+          ) : <div className="relative isolate overflow-hidden rounded-[2rem]">
             <SurpriseReveal
               occasion={occasion}
               recipientName={recipientName.trim() || "there"}
               senderName={senderName}
               message={message}
               theme={themeId}
-              imageUrl={selectedPhoto?.preview || null}
+              imageUrl={selectedPosterBackgroundPhoto?.preview || selectedPhoto?.preview || null}
               foregroundImageUrl={selectedForegroundPhoto?.cutoutPreview || (
                 selectedForegroundPhoto && ["image/png", "image/webp"].includes(selectedForegroundPhoto.file.type)
                   ? selectedForegroundPhoto.preview
                   : null
               )}
+              posterForegroundIsCutout={posterForegroundIsCutout}
               posterTopHeading={posterTopHeading}
               posterSupportingMessage={posterSupportingMessage}
               posterDateBadge={posterShowDateBadge ? effectivePosterDateBadge : ""}
@@ -610,7 +645,7 @@ export default function CreatePage() {
               posterTextPositionX={posterTextPositionX}
               posterTextPositionY={posterTextPositionY}
               imageAlt={`Photo selected for ${recipientName.trim() || "the recipient"}`}
-              memories={memories.map((memory) => ({ id: memory.id, image_url: memory.preview, caption: memory.caption }))}
+              memories={memories.map((memory) => ({ id: memory.id, image_url: memory.preview, caption: memory.caption, use_in_filmstrip: memory.useInFilmstrip }))}
               stage={previewStage}
               onStageChange={setPreviewStage}
               onShowGreeting={() => { setPreviewOpened(false); setPreviewStage(2); }}

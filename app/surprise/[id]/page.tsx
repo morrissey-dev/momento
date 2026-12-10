@@ -1,12 +1,10 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- User-selected public Supabase URLs are intentionally rendered directly without a remote image allowlist. */
-
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import SurpriseReveal from "@/components/SurpriseReveal";
-import CelebrationEffects from "@/components/poster/CelebrationEffects";
+import RecipientCover from "@/components/RecipientCover";
 import { formatBirthdayBadge } from "@/lib/birthday";
 import { supabase } from "@/lib/supabase";
 
@@ -22,6 +20,7 @@ type Surprise = {
   theme: string | null;
   background_image_url: string | null;
   poster_foreground_image_url: string | null;
+  poster_foreground_is_cutout?: boolean | null;
   poster_top_heading?: string | null;
   poster_supporting_message?: string | null;
   poster_date_badge?: string | null;
@@ -39,16 +38,8 @@ type Surprise = {
   poster_text_position_y?: number | null;
 };
 
-type Memory = { id: string; image_url: string; caption: string | null };
+type Memory = { id: string; image_url: string; caption: string | null; use_in_filmstrip?: boolean | null };
 type SurprisePayload = { surprise: Surprise; memories: Memory[] };
-
-const themes: Record<string, { background: string; accent: string }> = {
-  rose: { background: "from-rose-950 via-rose-900 to-stone-950", accent: "text-rose-200" },
-  sunset: { background: "from-orange-950 via-amber-900 to-rose-950", accent: "text-amber-200" },
-  lavender: { background: "from-violet-950 via-purple-900 to-slate-950", accent: "text-violet-200" },
-  midnight: { background: "from-slate-950 via-slate-900 to-indigo-950", accent: "text-sky-200" },
-  golden: { background: "from-amber-950 via-yellow-900 to-stone-950", accent: "text-yellow-200" },
-};
 
 function occasionLabel(occasion: string) {
   return occasion.trim() || "special occasion";
@@ -125,7 +116,6 @@ export default function SurprisePage() {
   const name = surprise.recipient_name?.trim() || "there";
   const occasion = occasionLabel(surprise.occasion);
   const isBirthday = occasion.toLowerCase() === "birthday";
-  const theme = themes[surprise.theme || ""] || themes.rose;
   const image = surprise.background_image_url || memories[0]?.image_url || null;
   const musicUrl = safeMusicUrl(surprise.music_url);
   const generatedBirthdayBadge = isBirthday
@@ -148,17 +138,19 @@ export default function SurprisePage() {
   return (
       <main className="relative min-h-screen overflow-x-hidden bg-[#f8eee7] text-stone-900">
       {!opened ? (
-        <section className="relative isolate mx-auto flex min-h-screen max-w-6xl items-center justify-center px-5 py-12 sm:px-8">
-          {image && <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />}
-          <div className="absolute inset-0 bg-black/65" />
-          <CelebrationEffects occasion={occasion} intensity={celebrationIntensity} burstActive={false} mode="ambient" />
-          <div className="surprise-greeting relative z-10 w-full max-w-2xl rounded-[2rem] border border-white/20 bg-black/35 px-6 py-12 text-center shadow-2xl backdrop-blur-sm sm:px-12">
-            <p className={`text-sm font-semibold uppercase tracking-[0.25em] ${theme.accent}`}>{occasion}</p>
-            <h1 className="surprise-greeting__heading mt-5 text-4xl font-semibold leading-tight sm:text-6xl">{isBirthday ? `Hello, ${name}. It’s your birthday!` : `Hello, ${name}. We have a ${occasion.toLowerCase()} surprise for you!`}</h1>
-            <p className="mt-5 text-lg text-white/85">Someone made a little moment just for you.</p>
-            <button type="button" onClick={openSurprise} className="mt-9 rounded-full bg-white px-7 py-4 font-semibold text-stone-900 shadow-lg transition hover:scale-[1.02] hover:bg-white/90 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-white">Click to see your surprise</button>
-          </div>
-        </section>
+        <RecipientCover
+          occasion={occasion}
+          recipientName={name}
+          backgroundImageUrl={image}
+          foregroundImageUrl={surprise.poster_foreground_image_url || null}
+          foregroundIsCutout={surprise.poster_foreground_is_cutout === true}
+          foregroundPositionX={surprise.poster_foreground_position_x ?? 0}
+          foregroundPositionY={surprise.poster_foreground_position_y ?? 8}
+          foregroundScale={surprise.poster_foreground_scale ?? 100}
+          foregroundFit={surprise.poster_foreground_fit ?? "contain"}
+          celebrationIntensity={celebrationIntensity}
+          onOpen={openSurprise}
+        />
       ) : (
         <SurpriseReveal
           occasion={occasion}
@@ -168,6 +160,7 @@ export default function SurprisePage() {
           theme={surprise.theme || "rose"}
           imageUrl={image}
           foregroundImageUrl={surprise.poster_foreground_image_url || null}
+          posterForegroundIsCutout={surprise.poster_foreground_is_cutout === true}
           posterTopHeading={surprise.poster_top_heading}
           posterSupportingMessage={surprise.poster_supporting_message}
           posterDateBadge={posterDateBadge}
