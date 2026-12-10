@@ -250,7 +250,7 @@ body {
 
 .recipient-filmstrip {
   position: absolute;
-  inset: -22%;
+  inset: -22vh -22vw;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
