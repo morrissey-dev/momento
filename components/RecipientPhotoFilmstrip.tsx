@@ -9,7 +9,8 @@ type FilmstripPhoto = {
   use_in_filmstrip?: boolean | null;
 };
 
-const REPEATED_SEQUENCES = 12;
+const REPEATED_SEQUENCES = 3;
+const MIN_SEQUENCE_PHOTOS = 8;
 
 export default function RecipientPhotoFilmstrip({
   photos,
@@ -28,7 +29,12 @@ export default function RecipientPhotoFilmstrip({
     );
   }
 
-  const sets = [eligiblePhotos, [...eligiblePhotos].reverse()];
+  const sequenceLength = Math.max(MIN_SEQUENCE_PHOTOS, eligiblePhotos.length);
+  const forwardSequence = Array.from(
+    { length: sequenceLength },
+    (_, index) => eligiblePhotos[index % eligiblePhotos.length]
+  );
+  const sets = [forwardSequence, [...forwardSequence].reverse()];
 
   return (
     <div aria-hidden="true" className={`recipient-filmstrip ${className}`}>
@@ -44,7 +50,7 @@ export default function RecipientPhotoFilmstrip({
                   key={`${copyIndex}-${photo.id}-${photoIndex}`}
                   src={photo.image_url}
                   alt=""
-                  loading={copyIndex < 2 ? "eager" : "lazy"}
+                  loading={copyIndex < 2 && photoIndex < 4 ? "eager" : "lazy"}
                   decoding="async"
                   draggable={false}
                   className="recipient-filmstrip-image"
