@@ -4,11 +4,22 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import CelebrationRain from "@/components/CelebrationRain";
 import SurpriseReveal from "@/components/SurpriseReveal";
+import { birthdayMonths, formatBirthdayBadge, getMaximumBirthdayDay, isValidBirthday } from "@/lib/birthday";
+import { celebrationIntensityOptions, type CelebrationIntensity } from "@/lib/celebration";
+import { getPosterCopyDefaults } from "@/lib/posterCopy";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
-type MemoryDraft = { id: string; file: File; preview: string; caption: string };
+type MemoryDraft = {
+  id: string;
+  file: File;
+  preview: string;
+  caption: string;
+  cutoutFile: File | null;
+  cutoutPreview: string | null;
+  allowBackgroundRemoval: boolean;
+};
+type BackgroundRemovalFeedback = { memoryId: string; kind: "error" | "success"; message: string };
 const occasions = ["Birthday", "Graduation", "Achievement", "Appreciation", "Friendship", "Farewell", "Congratulations", "Just Because"];
 const themes = [
   { id: "rose", name: "Rose", className: "from-rose-950 via-rose-900 to-stone-950" },
@@ -20,17 +31,37 @@ const themes = [
 const maxPhotoCount = 10;
 const maxFileSize = 5 * 1024 * 1024;
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+const initialPosterCopy = getPosterCopyDefaults("Birthday");
 export default function CreatePage() {
   const [step, setStep] = useState(1);
   const [occasion, setOccasion] = useState("Birthday");
   const [recipientName, setRecipientName] = useState("");
   const [senderName, setSenderName] = useState("");
   const [message, setMessage] = useState("");
+  const [recipientBirthdayDay, setRecipientBirthdayDay] = useState("");
+  const [recipientBirthdayMonth, setRecipientBirthdayMonth] = useState("");
   const [memories, setMemories] = useState<MemoryDraft[]>([]);
   const [backgroundMemoryId, setBackgroundMemoryId] = useState("");
+  const [foregroundMemoryId, setForegroundMemoryId] = useState("");
+  const [posterBackgroundX, setPosterBackgroundX] = useState(68);
+  const [posterBackgroundY, setPosterBackgroundY] = useState(35);
+  const [posterBackgroundOpacity, setPosterBackgroundOpacity] = useState(55);
+  const [posterForegroundX, setPosterForegroundX] = useState(0);
+  const [posterForegroundY, setPosterForegroundY] = useState(8);
+  const [posterForegroundScale, setPosterForegroundScale] = useState(100);
+  const [posterForegroundFit, setPosterForegroundFit] = useState<"contain" | "cover">("contain");
+  const [posterForegroundOnTop, setPosterForegroundOnTop] = useState(true);
+  const [posterTextPositionX, setPosterTextPositionX] = useState(54);
+  const [posterTextPositionY, setPosterTextPositionY] = useState(5);
+  const [posterTopHeading, setPosterTopHeading] = useState(initialPosterCopy.topHeading);
+  const [posterSupportingMessage, setPosterSupportingMessage] = useState(initialPosterCopy.supportingMessage);
+  const [posterDateBadge, setPosterDateBadge] = useState("");
+  const [posterShowDateBadge, setPosterShowDateBadge] = useState(true);
+  const [posterCelebrationIntensity, setPosterCelebrationIntensity] = useState<CelebrationIntensity>("festive");
   const [themeId, setThemeId] = useState("rose");
   const [previewOpened, setPreviewOpened] = useState(false);
-  const [previewCelebrating, setPreviewCelebrating] = useState(false);
+  const [processingMemoryId, setProcessingMemoryId] = useState<string | null>(null);
+  const [backgroundRemovalFeedback, setBackgroundRemovalFeedback] = useState<BackgroundRemovalFeedback | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -38,22 +69,39 @@ export default function CreatePage() {
   const objectUrls = useRef(new Set<string>());
   const selectedTheme = themes.find((item) => item.id === themeId) || themes[0];
   const selectedPhoto = memories.find((item) => item.id === backgroundMemoryId) || memories[0] || null;
+  const selectedForegroundPhoto = memories.find((item) => item.id === foregroundMemoryId) || selectedPhoto;
+  const isBirthdayOccasion = occasion.trim().toLowerCase() === "birthday";
+  const birthdayDayValue = recipientBirthdayDay ? Number(recipientBirthdayDay) : null;
+  const birthdayMonthValue = recipientBirthdayMonth ? Number(recipientBirthdayMonth) : null;
+  const birthdayDateBadge = isBirthdayOccasion
+    ? formatBirthdayBadge(birthdayDayValue, birthdayMonthValue) || ""
+    : "";
+  const effectivePosterDateBadge = posterDateBadge.trim() || birthdayDateBadge;
+  const [previewStage, setPreviewStage] = useState<2 | 3>(2);
 
   useEffect(() => () => {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrls.current.clear();
   }, []);
 
-  useEffect(() => {
-    if (!previewCelebrating) return;
-    const timer = window.setTimeout(() => setPreviewCelebrating(false), 10_000);
-    return () => window.clearTimeout(timer);
-  }, [previewCelebrating]);
-
   function openPreviewReveal() {
     setPreviewOpened(true);
-    if (occasion.toLowerCase() === "birthday" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setPreviewCelebrating(true);
+    setPreviewStage(2);
+  }
+
+  function changeOccasion(nextOccasion: string) {
+    const previousDefaults = getPosterCopyDefaults(occasion);
+    const nextDefaults = getPosterCopyDefaults(nextOccasion);
+    if (posterTopHeading === previousDefaults.topHeading) setPosterTopHeading(nextDefaults.topHeading);
+    if (posterSupportingMessage === previousDefaults.supportingMessage) setPosterSupportingMessage(nextDefaults.supportingMessage);
+    setOccasion(nextOccasion);
+  }
+
+  function changeBirthdayMonth(value: string) {
+    setRecipientBirthdayMonth(value);
+    const maximumDay = getMaximumBirthdayDay(value ? Number(value) : null);
+    if (recipientBirthdayDay && Number(recipientBirthdayDay) > maximumDay) {
+      setRecipientBirthdayDay("");
     }
   }
 
@@ -77,7 +125,15 @@ export default function CreatePage() {
       }
       const preview = URL.createObjectURL(file);
       objectUrls.current.add(preview);
-      accepted.push({ id: crypto.randomUUID(), file, preview, caption: "" });
+      accepted.push({
+        id: crypto.randomUUID(),
+        file,
+        preview,
+        caption: "",
+        cutoutFile: null,
+        cutoutPreview: null,
+        allowBackgroundRemoval: false,
+      });
     }
     if (accepted.length) setMemories((current) => [...current, ...accepted]);
     event.target.value = "";
@@ -88,16 +144,98 @@ export default function CreatePage() {
     if (removed) {
       URL.revokeObjectURL(removed.preview);
       objectUrls.current.delete(removed.preview);
+      if (removed.cutoutPreview) {
+        URL.revokeObjectURL(removed.cutoutPreview);
+        objectUrls.current.delete(removed.cutoutPreview);
+      }
     }
     setMemories((current) => current.filter((item) => item.id !== id));
     if (backgroundMemoryId === id) setBackgroundMemoryId("");
+    if (foregroundMemoryId === id) setForegroundMemoryId("");
+    if (backgroundRemovalFeedback?.memoryId === id) setBackgroundRemovalFeedback(null);
+  }
+
+  function undoBackgroundRemoval(id: string) {
+    const memory = memories.find((item) => item.id === id);
+    if (memory?.cutoutPreview) {
+      URL.revokeObjectURL(memory.cutoutPreview);
+      objectUrls.current.delete(memory.cutoutPreview);
+    }
+    setMemories((current) => current.map((item) => item.id === id
+      ? { ...item, cutoutFile: null, cutoutPreview: null }
+      : item));
+    setBackgroundRemovalFeedback(null);
+  }
+
+  async function removeBackground(id: string) {
+    if (processingMemoryId) return;
+    const memory = memories.find((item) => item.id === id);
+    if (!memory) return;
+    if (!memory.allowBackgroundRemoval) {
+      setBackgroundRemovalFeedback({
+        memoryId: id,
+        kind: "error",
+        message: "Confirm that you want to send this photo to Leonardo AI before continuing.",
+      });
+      return;
+    }
+
+    setBackgroundRemovalFeedback(null);
+    setProcessingMemoryId(id);
+    try {
+      const formData = new FormData();
+      formData.append("photo", memory.file);
+      formData.append("consent", "true");
+      const response = await fetch("/api/remove-background", { method: "POST", body: formData });
+      if (!response.ok) {
+        const responseBody: unknown = await response.json().catch(() => null);
+        const responseMessage = typeof responseBody === "object" && responseBody !== null &&
+          "error" in responseBody && typeof responseBody.error === "string"
+          ? responseBody.error
+          : "Background removal failed. Please try again.";
+        throw new Error(responseMessage);
+      }
+
+      const blob = await response.blob();
+      if (blob.type !== "image/png" || blob.size === 0 || blob.size > maxFileSize) {
+        throw new Error("The transparent PNG result is empty or larger than 5 MB.");
+      }
+
+      const cutoutFile = new File([blob], `${memory.file.name.replace(/\.[^.]+$/, "")}-cutout.png`, { type: "image/png" });
+      const cutoutPreview = URL.createObjectURL(cutoutFile);
+      objectUrls.current.add(cutoutPreview);
+      const previousCutout = memory.cutoutPreview;
+      if (previousCutout) {
+        URL.revokeObjectURL(previousCutout);
+        objectUrls.current.delete(previousCutout);
+      }
+      setMemories((current) => current.map((item) => item.id === id
+        ? { ...item, cutoutFile, cutoutPreview }
+        : item));
+      setBackgroundRemovalFeedback({ memoryId: id, kind: "success", message: "Cutout ready. The original photo is unchanged." });
+    } catch (cause) {
+      const reason = cause instanceof Error ? cause.message : "Background removal failed unexpectedly.";
+      console.error("Background removal failed:", cause);
+      setBackgroundRemovalFeedback({ memoryId: id, kind: "error", message: reason });
+    } finally {
+      setProcessingMemoryId(null);
+    }
   }
 
   async function createSurprise() {
     if (saving) return;
     setError("");
+    if (processingMemoryId) {
+      setError("Wait for background removal to finish before creating your surprise.");
+      return;
+    }
     if (!occasion || !recipientName.trim() || !message.trim()) {
       setError("Add an occasion, recipient name, and message before creating the surprise.");
+      setStep(1);
+      return;
+    }
+    if (isBirthdayOccasion && !isValidBirthday(birthdayDayValue, birthdayMonthValue)) {
+      setError("Choose a valid birthday day and month, or leave both blank.");
       setStep(1);
       return;
     }
@@ -124,15 +262,45 @@ export default function CreatePage() {
         uploaded.set(memory.id, data.publicUrl);
       }
 
+      let foregroundImageUrl = selectedForegroundPhoto ? uploaded.get(selectedForegroundPhoto.id) || null : null;
+      if (selectedForegroundPhoto?.cutoutFile) {
+        const path = `memories/${surpriseId}/${selectedForegroundPhoto.id}-poster-cutout.png`;
+        const { error: uploadError } = await supabase.storage.from("surprise-photos").upload(path, selectedForegroundPhoto.cutoutFile, {
+          cacheControl: "3600", upsert: false, contentType: "image/png",
+        });
+        if (uploadError) throw new Error(`Could not upload the transparent foreground photo: ${uploadError.message}`);
+        uploadedPaths.push(path);
+        const { data } = supabase.storage.from("surprise-photos").getPublicUrl(path);
+        foregroundImageUrl = data.publicUrl;
+      }
+
       const { error: saveError } = await supabase.from("surprises").insert({
         id: surpriseId,
         occasion,
         recipient_name: recipientName.trim() || null,
+        recipient_birthday_day: isBirthdayOccasion ? birthdayDayValue : null,
+        recipient_birthday_month: isBirthdayOccasion ? birthdayMonthValue : null,
         sender_name: senderName.trim() || null,
         message: message.trim(),
         music_url: null,
         theme: themeId,
         background_image_url: selectedPhoto ? uploaded.get(selectedPhoto.id) || null : null,
+        poster_foreground_image_url: foregroundImageUrl,
+        poster_top_heading: posterTopHeading.trim(),
+        poster_supporting_message: posterSupportingMessage.trim(),
+        poster_date_badge: posterDateBadge.trim() || null,
+        poster_show_date_badge: posterShowDateBadge,
+        poster_celebration_intensity: posterCelebrationIntensity,
+        poster_background_position_x: posterBackgroundX,
+        poster_background_position_y: posterBackgroundY,
+        poster_background_opacity: posterBackgroundOpacity,
+        poster_foreground_position_x: posterForegroundX,
+        poster_foreground_position_y: posterForegroundY,
+        poster_foreground_scale: posterForegroundScale,
+        poster_foreground_fit: posterForegroundFit,
+        poster_foreground_on_top: posterForegroundOnTop,
+        poster_text_position_x: posterTextPositionX,
+        poster_text_position_y: posterTextPositionY,
       });
       if (saveError) throw new Error(`Could not save the surprise: ${saveError.message}`);
       surpriseInserted = true;
@@ -153,6 +321,10 @@ export default function CreatePage() {
       memories.forEach((memory) => {
         URL.revokeObjectURL(memory.preview);
         objectUrls.current.delete(memory.preview);
+        if (memory.cutoutPreview) {
+          URL.revokeObjectURL(memory.cutoutPreview);
+          objectUrls.current.delete(memory.cutoutPreview);
+        }
       });
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : "An unexpected error occurred.";
@@ -200,6 +372,19 @@ export default function CreatePage() {
     setMemories((current) => current.map((item) => item.id === id ? { ...item, caption } : item));
   }
 
+  function continueFromDetails() {
+    if (!recipientName.trim() || !message.trim()) {
+      setError("Please add the recipient’s name and your message to continue.");
+      return;
+    }
+    if (isBirthdayOccasion && !isValidBirthday(birthdayDayValue, birthdayMonthValue)) {
+      setError("Choose a valid birthday day and month, or leave both blank.");
+      return;
+    }
+    setError("");
+    setStep(2);
+  }
+
   return (
     <main className="min-h-screen bg-[#fffaf5] px-4 py-8 text-[#2d211c] sm:px-6 sm:py-12">
       <div className="mx-auto max-w-4xl">
@@ -217,34 +402,182 @@ export default function CreatePage() {
           <p className="text-sm font-semibold uppercase tracking-widest text-[#d97745]">Step 1 · The essentials</p>
           <h1 className="mt-2 text-3xl font-bold">Who is this moment for?</h1>
           <div className="mt-7 grid gap-5 sm:grid-cols-2">
-            <div><label htmlFor="occasion" className="mb-2 block font-semibold">Occasion <span aria-hidden="true">*</span></label><select id="occasion" value={occasion} onChange={(event) => setOccasion(event.target.value)} required className="w-full rounded-xl border border-[#d9c9bf] bg-white px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">{occasions.map((item) => <option key={item}>{item}</option>)}</select></div>
+            <div><label htmlFor="occasion" className="mb-2 block font-semibold">Occasion <span aria-hidden="true">*</span></label><select id="occasion" value={occasion} onChange={(event) => changeOccasion(event.target.value)} required className="w-full rounded-xl border border-[#d9c9bf] bg-white px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">{occasions.map((item) => <option key={item}>{item}</option>)}</select></div>
             <div><label htmlFor="recipient" className="mb-2 block font-semibold">Recipient name <span aria-hidden="true">*</span></label><input id="recipient" required maxLength={100} value={recipientName} onChange={(event) => setRecipientName(event.target.value)} placeholder="Their name" className="w-full rounded-xl border border-[#d9c9bf] px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]" /></div>
+            {isBirthdayOccasion && <fieldset className="sm:col-span-2 rounded-2xl border border-[#eaded5] bg-[#fffaf5] p-4">
+              <legend className="px-2 font-semibold">Recipient birthday <span className="font-normal text-[#7c6d65]">(optional)</span></legend>
+              <p className="text-sm text-[#7c6d65]">Add a day and month for the poster date. No birth year is collected.</p>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="recipient-birthday-day" className="mb-2 block text-sm font-medium">Day</label>
+                  <select id="recipient-birthday-day" value={recipientBirthdayDay} onChange={(event) => setRecipientBirthdayDay(event.target.value)} className="w-full rounded-xl border border-[#d9c9bf] bg-white px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">
+                    <option value="">Select a day</option>
+                    {Array.from({ length: getMaximumBirthdayDay(birthdayMonthValue) }, (_, index) => index + 1).map((day) => <option key={day} value={day}>{String(day).padStart(2, "0")}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="recipient-birthday-month" className="mb-2 block text-sm font-medium">Month</label>
+                  <select id="recipient-birthday-month" value={recipientBirthdayMonth} onChange={(event) => changeBirthdayMonth(event.target.value)} className="w-full rounded-xl border border-[#d9c9bf] bg-white px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">
+                    <option value="">Select a month</option>
+                    {birthdayMonths.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
+                  </select>
+                </div>
+              </div>
+            </fieldset>}
             <div className="sm:col-span-2"><label htmlFor="sender" className="mb-2 block font-semibold">Your name <span className="font-normal text-[#7c6d65]">(optional)</span></label><input id="sender" maxLength={100} value={senderName} onChange={(event) => setSenderName(event.target.value)} placeholder="Who is sending this?" className="w-full rounded-xl border border-[#d9c9bf] px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]" /></div>
             <div className="sm:col-span-2"><label htmlFor="message" className="mb-2 block font-semibold">Your message <span aria-hidden="true">*</span></label><textarea id="message" required minLength={1} maxLength={5000} rows={6} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Write something personal…" className="w-full resize-y rounded-xl border border-[#d9c9bf] px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]" /><p className="mt-1 text-right text-xs text-[#7c6d65]">{message.length}/5000</p></div>
           </div>
-          <button type="button" onClick={() => { if (!recipientName.trim() || !message.trim()) { setError("Please add the recipient’s name and your message to continue."); return; } setError(""); setStep(2); }} className="mt-7 w-full rounded-full bg-[#d97745] px-6 py-4 font-semibold text-white hover:bg-[#c76636] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#d97745]">Continue</button>
+          <button type="button" onClick={continueFromDetails} className="mt-7 w-full rounded-full bg-[#d97745] px-6 py-4 font-semibold text-white hover:bg-[#c76636] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#d97745]">Continue</button>
         </section>}
 
         {step === 2 && <section className="rounded-3xl border border-[#eaded5] bg-white p-6 shadow-sm sm:p-10">
           <p className="text-sm font-semibold uppercase tracking-widest text-[#d97745]">Step 2 · Make it yours</p>
           <h1 className="mt-2 text-3xl font-bold">Photos and a theme</h1>
-          <p className="mt-2 text-[#7c6d65]">Both are optional. Photos must be JPEG, PNG, or WebP and 5 MB or smaller (up to 10 photos).</p>
+          <p className="mt-2 text-[#7c6d65]">Both are optional. Photos must be JPEG, PNG, or WebP and 5 MB or smaller (up to 10 photos). PNG transparency is preserved.</p>
           <label htmlFor="photos" className="mt-6 block cursor-pointer rounded-2xl border-2 border-dashed border-[#dfcfc5] bg-[#fffaf5] px-6 py-8 text-center font-semibold hover:border-[#d97745]">Choose photos<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handlePhotoUpload} className="sr-only" /></label>
           {memories.length > 0 && <div className="mt-5 space-y-4">{memories.map((memory, index) => <div key={memory.id} className="flex flex-col gap-4 rounded-2xl border border-[#eaded5] p-4 sm:flex-row">
-            {/* Local object URL preview; remote image optimization is not applicable. */}
-            <img src={memory.preview} alt={`Selected photo ${index + 1}`} className="h-28 w-28 rounded-xl object-cover" />
-            <div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-3"><strong>Photo {index + 1}</strong><button type="button" onClick={() => removeMemory(memory.id)} className="rounded px-2 py-1 text-sm font-semibold text-red-700 underline focus-visible:outline focus-visible:outline-2">Remove</button></div>
+            <div className="flex shrink-0 gap-3">
+              <figure>
+                <div className="photo-transparency-preview h-28 w-28 overflow-hidden rounded-xl border border-[#dfcfc5]">
+                  <img src={memory.preview} alt={`Original photo ${index + 1}`} decoding="async" className="h-full w-full object-contain" />
+                </div>
+                <figcaption className="mt-1 text-center text-xs text-[#7c6d65]">Original</figcaption>
+              </figure>
+              {memory.cutoutPreview && <figure>
+                <div className="photo-transparency-preview h-28 w-28 overflow-hidden rounded-xl border border-[#d97745]">
+                  <img src={memory.cutoutPreview} alt={`Background-removed photo ${index + 1}`} decoding="async" className="h-full w-full object-contain" />
+                </div>
+                <figcaption className="mt-1 text-center text-xs text-[#7c6d65]">Transparent cutout</figcaption>
+              </figure>}
+            </div>
+            <div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-3"><strong>Photo {index + 1}</strong><button type="button" disabled={processingMemoryId === memory.id} onClick={() => removeMemory(memory.id)} className="rounded px-2 py-1 text-sm font-semibold text-red-700 underline disabled:cursor-wait disabled:opacity-50 focus-visible:outline focus-visible:outline-2">Remove</button></div>
               <label htmlFor={`caption-${memory.id}`} className="mt-3 block text-sm font-medium">Caption (optional)</label><input id={`caption-${memory.id}`} maxLength={300} value={memory.caption} onChange={(event) => updateCaption(memory.id, event.target.value)} placeholder="Add a caption" className="mt-1 w-full rounded-lg border border-[#d9c9bf] px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]" />
               <label className="mt-3 inline-flex items-center gap-2 text-sm"><input type="radio" name="background-photo" checked={(backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setBackgroundMemoryId(memory.id)} className="accent-[#d97745]" /> Use as greeting photo</label>
+              <label className="mt-2 inline-flex items-center gap-2 text-sm"><input type="radio" name="foreground-photo" checked={(foregroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setForegroundMemoryId(memory.id)} className="accent-[#d97745]" /> Use as poster foreground photo</label>
+              {!memory.cutoutFile ? (
+                <div className="mt-4 rounded-xl border border-[#eaded5] bg-[#fffaf5] p-3">
+                  <p className="text-sm text-[#594a42]">Optional AI cutout: this selected photo is sent to Leonardo AI’s Remove BG service only after you consent and request processing.</p>
+                  <label htmlFor={`remove-bg-consent-${memory.id}`} className="mt-3 flex items-start gap-2 text-sm">
+                    <input
+                      id={`remove-bg-consent-${memory.id}`}
+                      type="checkbox"
+                      checked={memory.allowBackgroundRemoval}
+                      disabled={processingMemoryId === memory.id}
+                      onChange={(event) => setMemories((current) => current.map((item) => item.id === memory.id
+                        ? { ...item, allowBackgroundRemoval: event.target.checked }
+                        : item))}
+                      className="mt-1 accent-[#d97745]"
+                    />
+                    <span>I agree to send this photo to Leonardo AI to remove its background.</span>
+                  </label>
+                  <p className="mt-2 text-xs text-[#7c6d65]">
+                    <a href="https://docs.leonardo.ai/docs/remove-bg" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Review Leonardo’s Remove BG API details</a>. The original stays unchanged.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={!memory.allowBackgroundRemoval || processingMemoryId !== null}
+                    onClick={() => void removeBackground(memory.id)}
+                    className="mt-3 rounded-full border border-[#b77658] px-4 py-2 text-sm font-semibold text-[#7c3e2e] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]"
+                  >
+                    {processingMemoryId === memory.id ? "Removing background…" : "Remove background with AI"}
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 rounded-xl border border-green-200 bg-green-50 p-3">
+                  <p className="text-sm text-green-900">Compare the original and transparent cutout above. The cutout is used for the poster foreground.</p>
+                  <button type="button" onClick={() => undoBackgroundRemoval(memory.id)} className="mt-2 rounded-full border border-green-800 px-4 py-2 text-sm font-semibold text-green-900 hover:bg-white focus-visible:outline focus-visible:outline-2">Undo background removal</button>
+                </div>
+              )}
+              {backgroundRemovalFeedback?.memoryId === memory.id && (
+                <p role={backgroundRemovalFeedback.kind === "error" ? "alert" : "status"} className={`mt-2 text-sm ${backgroundRemovalFeedback.kind === "error" ? "text-red-800" : "text-green-800"}`}>
+                  {backgroundRemovalFeedback.message}
+                </p>
+              )}
             </div>
           </div>)}</div>}
+          <fieldset className="mt-6 rounded-2xl border border-[#eaded5] bg-[#fffaf5] p-4 sm:p-5">
+            <legend className="px-2 font-semibold">Poster lettering and details</legend>
+            <p className="text-sm text-[#7c6d65]">This short poster copy is separate from the personal note in stage three. All wording is editable.</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="poster-top-heading" className="block text-sm font-medium">Decorative top heading</label>
+                <input id="poster-top-heading" maxLength={100} value={posterTopHeading} onChange={(event) => setPosterTopHeading(event.target.value)} className="mt-1 w-full rounded-lg border border-[#d9c9bf] bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]" />
+              </div>
+              <div>
+                <label htmlFor="poster-date-badge" className="block text-sm font-medium">Date text override (optional)</label>
+                <input id="poster-date-badge" maxLength={30} value={posterDateBadge} onChange={(event) => setPosterDateBadge(event.target.value)} placeholder={birthdayDateBadge || "e.g. 08 FEB"} className="mt-1 w-full rounded-lg border border-[#d9c9bf] bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]" />
+                <p className="mt-1 text-xs text-[#7c6d65]">Leave blank to use the birthday above.</p>
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="poster-supporting-message" className="block text-sm font-medium">Short supporting message</label>
+                <textarea id="poster-supporting-message" maxLength={300} rows={2} value={posterSupportingMessage} onChange={(event) => setPosterSupportingMessage(event.target.value)} className="mt-1 w-full resize-y rounded-lg border border-[#d9c9bf] bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]" />
+              </div>
+              <label className="inline-flex items-start gap-2 text-sm sm:col-span-2">
+                <input type="checkbox" checked={posterShowDateBadge} onChange={(event) => setPosterShowDateBadge(event.target.checked)} className="mt-1 accent-[#d97745]" />
+                <span>Show the date decoration when date text is available.</span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset className="mt-6 rounded-2xl border border-[#eaded5] bg-[#fffaf5] p-4 sm:p-5">
+            <legend className="px-2 font-semibold">Celebration intensity</legend>
+            <p className="text-sm text-[#7c6d65]">Choose how lively the reveal should feel. Motion preferences are always respected.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {celebrationIntensityOptions.map((option) => (
+                <label key={option.value} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${posterCelebrationIntensity === option.value ? "border-[#d97745] bg-white ring-2 ring-[#d97745]/20" : "border-[#eaded5] bg-white/70"}`}>
+                  <input type="radio" name="celebration-intensity" value={option.value} checked={posterCelebrationIntensity === option.value} onChange={() => setPosterCelebrationIntensity(option.value)} className="mt-1 accent-[#d97745]" />
+                  <span><span className="block font-semibold">{option.label}</span><span className="mt-1 block text-sm text-[#7c6d65]">{option.description}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {memories.length > 0 && <fieldset className="mt-6 rounded-2xl border border-[#eaded5] bg-[#fffaf5] p-4 sm:p-5">
+            <legend className="px-2 font-semibold">Poster photo placement</legend>
+            <p className="text-sm text-[#7c6d65]">Fine-tune the faded portrait and foreground photo. Changes appear in your preview.</p>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2">
+              <div>
+                <h3 className="font-semibold">Faded portrait crop</h3>
+                <label htmlFor="poster-background-x" className="mt-3 flex justify-between gap-3 text-sm"><span>Horizontal crop</span><span>{posterBackgroundX}%</span></label>
+                <input id="poster-background-x" type="range" min="0" max="100" value={posterBackgroundX} onChange={(event) => setPosterBackgroundX(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <label htmlFor="poster-background-y" className="mt-3 flex justify-between gap-3 text-sm"><span>Vertical crop</span><span>{posterBackgroundY}%</span></label>
+                <input id="poster-background-y" type="range" min="0" max="100" value={posterBackgroundY} onChange={(event) => setPosterBackgroundY(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <label htmlFor="poster-background-opacity" className="mt-3 flex justify-between gap-3 text-sm"><span>Portrait opacity</span><span>{posterBackgroundOpacity}%</span></label>
+                <input id="poster-background-opacity" type="range" min="25" max="75" value={posterBackgroundOpacity} onChange={(event) => setPosterBackgroundOpacity(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+              </div>
+              <div>
+                <h3 className="font-semibold">Foreground portrait</h3>
+                <label htmlFor="poster-foreground-x" className="mt-3 flex justify-between gap-3 text-sm"><span>Horizontal position</span><span>{posterForegroundX}%</span></label>
+                <input id="poster-foreground-x" type="range" min="0" max="16" value={posterForegroundX} onChange={(event) => setPosterForegroundX(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <label htmlFor="poster-foreground-y" className="mt-3 flex justify-between gap-3 text-sm"><span>Vertical position</span><span>{posterForegroundY}%</span></label>
+                <input id="poster-foreground-y" type="range" min="0" max="18" value={posterForegroundY} onChange={(event) => setPosterForegroundY(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <label htmlFor="poster-foreground-scale" className="mt-3 flex justify-between gap-3 text-sm"><span>Photo size</span><span>{posterForegroundScale}%</span></label>
+                <input id="poster-foreground-scale" type="range" min="80" max="120" value={posterForegroundScale} onChange={(event) => setPosterForegroundScale(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <label htmlFor="poster-foreground-fit" className="mt-3 block text-sm">Cropping</label>
+                <select id="poster-foreground-fit" value={posterForegroundFit} onChange={(event) => setPosterForegroundFit(event.target.value === "cover" ? "cover" : "contain")} className="mt-1 w-full rounded-lg border border-[#d9c9bf] bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">
+                  <option value="contain">Show full photo</option>
+                  <option value="cover">Fill frame (crop edges)</option>
+                </select>
+                <label htmlFor="poster-layer-order" className="mt-3 block text-sm">Photo layer order</label>
+                <select id="poster-layer-order" value={posterForegroundOnTop ? "foreground" : "background"} onChange={(event) => setPosterForegroundOnTop(event.target.value === "foreground")} className="mt-1 w-full rounded-lg border border-[#d9c9bf] bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">
+                  <option value="foreground">Foreground in front</option>
+                  <option value="background">Faded portrait in front</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <h3 className="font-semibold">Text placement</h3>
+                <label htmlFor="poster-text-x" className="mt-3 flex justify-between gap-3 text-sm"><span>Horizontal position</span><span>{posterTextPositionX}%</span></label>
+                <input id="poster-text-x" type="range" min="50" max="58" value={posterTextPositionX} onChange={(event) => setPosterTextPositionX(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <label htmlFor="poster-text-y" className="mt-3 flex justify-between gap-3 text-sm"><span>Distance from bottom</span><span>{posterTextPositionY}%</span></label>
+                <input id="poster-text-y" type="range" min="3" max="10" value={posterTextPositionY} onChange={(event) => setPosterTextPositionY(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+              </div>
+            </div>
+          </fieldset>}
           <h2 className="mt-8 text-lg font-bold">Choose a theme</h2><p className="mt-1 text-sm text-[#7c6d65]">The same colors appear in the recipient’s surprise.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">{themes.map((item) => <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${themeId === item.id ? "border-[#d97745] ring-2 ring-[#d97745]/20" : "border-[#eaded5]"}`}><input type="radio" name="theme" value={item.id} checked={themeId === item.id} onChange={() => setThemeId(item.id)} className="accent-[#d97745]" /><span className={`h-10 flex-1 rounded-lg bg-gradient-to-r ${item.className}`} /><span className="font-semibold">{item.name}</span></label>)}</div>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row"><button type="button" onClick={() => setStep(1)} className="flex-1 rounded-full border border-[#d9c9bf] px-6 py-4 font-semibold hover:bg-[#fffaf5] focus-visible:outline focus-visible:outline-2">Back</button><button type="button" onClick={() => { setPreviewOpened(false); setStep(3); }} className="flex-1 rounded-full bg-[#d97745] px-6 py-4 font-semibold text-white hover:bg-[#c76636] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2">Preview surprise</button></div>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row"><button type="button" disabled={processingMemoryId !== null} onClick={() => setStep(1)} className="flex-1 rounded-full border border-[#d9c9bf] px-6 py-4 font-semibold hover:bg-[#fffaf5] disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2">Back</button><button type="button" disabled={processingMemoryId !== null} onClick={() => { setPreviewOpened(false); setStep(3); }} className="flex-1 rounded-full bg-[#d97745] px-6 py-4 font-semibold text-white hover:bg-[#c76636] disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2">Preview surprise</button></div>
         </section>}
 
         {step === 3 && <section>
-          <div className="mb-5 text-center"><p className="text-sm font-semibold uppercase tracking-widest text-[#d97745]">Step 3 · Preview</p><h1 className="mt-2 text-3xl font-bold">Your {occasion.toLowerCase()} surprise for {recipientName.trim()}</h1><p className="mt-2 text-[#7c6d65]">Preview both the greeting and the revealed message.</p></div>
+          <div className="mb-5 text-center"><p className="text-sm font-semibold uppercase tracking-widest text-[#d97745]">Step 3 · Preview</p><h1 className="mx-auto mt-2 max-w-3xl break-words text-3xl font-bold">Your {occasion.toLowerCase()} surprise for {recipientName.trim()}</h1><p className="mt-2 text-[#7c6d65]">Preview both the greeting and the revealed message.</p></div>
           {!previewOpened ? <div className={`relative isolate flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-gradient-to-br ${selectedTheme.className} px-5 py-12 text-center text-white shadow-xl sm:min-h-[520px] sm:px-12`}>
             {selectedPhoto && <img src={selectedPhoto.preview} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />}
             <div className="absolute inset-0 bg-black/65" />
@@ -257,11 +590,31 @@ export default function CreatePage() {
               message={message}
               theme={themeId}
               imageUrl={selectedPhoto?.preview || null}
+              foregroundImageUrl={selectedForegroundPhoto?.cutoutPreview || (
+                selectedForegroundPhoto && ["image/png", "image/webp"].includes(selectedForegroundPhoto.file.type)
+                  ? selectedForegroundPhoto.preview
+                  : null
+              )}
+              posterTopHeading={posterTopHeading}
+              posterSupportingMessage={posterSupportingMessage}
+              posterDateBadge={posterShowDateBadge ? effectivePosterDateBadge : ""}
+              celebrationIntensity={posterCelebrationIntensity}
+              posterBackgroundPositionX={posterBackgroundX}
+              posterBackgroundPositionY={posterBackgroundY}
+              posterBackgroundOpacity={posterBackgroundOpacity}
+              posterForegroundPositionX={posterForegroundX}
+              posterForegroundPositionY={posterForegroundY}
+              posterForegroundScale={posterForegroundScale}
+              posterForegroundFit={posterForegroundFit}
+              posterForegroundOnTop={posterForegroundOnTop}
+              posterTextPositionX={posterTextPositionX}
+              posterTextPositionY={posterTextPositionY}
               imageAlt={`Photo selected for ${recipientName.trim() || "the recipient"}`}
               memories={memories.map((memory) => ({ id: memory.id, image_url: memory.preview, caption: memory.caption }))}
-              onShowGreeting={() => { setPreviewOpened(false); setPreviewCelebrating(false); }}
+              stage={previewStage}
+              onStageChange={setPreviewStage}
+              onShowGreeting={() => { setPreviewOpened(false); setPreviewStage(2); }}
             />
-            {previewCelebrating && <CelebrationRain className="absolute inset-0 z-30" />}
           </div>}
           <div className="mt-6 flex flex-col gap-3 sm:flex-row"><button type="button" disabled={saving} onClick={() => setStep(2)} className="rounded-full border border-[#d9c9bf] px-6 py-4 font-semibold disabled:opacity-60">Edit photos/theme</button><button type="button" disabled={saving} onClick={() => void createSurprise()} className="flex-1 rounded-full bg-[#d97745] px-6 py-4 font-semibold text-white disabled:cursor-wait disabled:opacity-70">{saving ? "Saving your surprise…" : "Create my surprise"}</button></div>
           <p className="mt-4 text-center text-sm text-[#7c6d65]">Your photos and theme are optional. Your message and recipient name are required.</p>

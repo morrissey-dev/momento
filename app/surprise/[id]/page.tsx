@@ -5,19 +5,38 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import CelebrationRain from "@/components/CelebrationRain";
 import SurpriseReveal from "@/components/SurpriseReveal";
+import CelebrationEffects from "@/components/poster/CelebrationEffects";
+import { formatBirthdayBadge } from "@/lib/birthday";
 import { supabase } from "@/lib/supabase";
 
 type Surprise = {
   id: string;
   occasion: string;
   recipient_name: string | null;
+  recipient_birthday_day?: number | null;
+  recipient_birthday_month?: number | null;
   sender_name: string | null;
   message: string | null;
   music_url: string | null;
   theme: string | null;
   background_image_url: string | null;
+  poster_foreground_image_url: string | null;
+  poster_top_heading?: string | null;
+  poster_supporting_message?: string | null;
+  poster_date_badge?: string | null;
+  poster_show_date_badge?: boolean | null;
+  poster_celebration_intensity?: string | null;
+  poster_background_position_x?: number | null;
+  poster_background_position_y?: number | null;
+  poster_background_opacity?: number | null;
+  poster_foreground_position_x?: number | null;
+  poster_foreground_position_y?: number | null;
+  poster_foreground_scale?: number | null;
+  poster_foreground_fit?: "contain" | "cover" | null;
+  poster_foreground_on_top?: boolean | null;
+  poster_text_position_x?: number | null;
+  poster_text_position_y?: number | null;
 };
 
 type Memory = { id: string; image_url: string; caption: string | null };
@@ -54,7 +73,9 @@ export default function SurprisePage() {
   const id = params.id;
   const [payload, setPayload] = useState<SurprisePayload | null>(null);
   const [opened, setOpened] = useState(false);
-  const [celebrating, setCelebrating] = useState(false);
+  const [stage, setStage] = useState<1 | 2 | 3>(1);
+  const [posterHasAppeared, setPosterHasAppeared] = useState(false);
+  const [posterBurstActive, setPosterBurstActive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [requestNumber, setRequestNumber] = useState(0);
@@ -87,10 +108,10 @@ export default function SurprisePage() {
   }, [id, requestNumber]);
 
   useEffect(() => {
-    if (!celebrating) return;
-    const timer = window.setTimeout(() => setCelebrating(false), 10_000);
-    return () => window.clearTimeout(timer);
-  }, [celebrating]);
+    if (!posterBurstActive) return;
+    const timeout = window.setTimeout(() => setPosterBurstActive(false), 2200);
+    return () => window.clearTimeout(timeout);
+  }, [posterBurstActive]);
 
   if (loading) {
     return <main className="flex min-h-screen items-center justify-center bg-stone-950 px-6 text-white" aria-busy="true"><p role="status">Loading your surprise…</p></main>;
@@ -107,24 +128,33 @@ export default function SurprisePage() {
   const theme = themes[surprise.theme || ""] || themes.rose;
   const image = surprise.background_image_url || memories[0]?.image_url || null;
   const musicUrl = safeMusicUrl(surprise.music_url);
+  const generatedBirthdayBadge = isBirthday
+    ? formatBirthdayBadge(surprise.recipient_birthday_day ?? null, surprise.recipient_birthday_month ?? null) || ""
+    : "";
+  const posterDateText = surprise.poster_date_badge?.trim() || generatedBirthdayBadge;
+  const posterDateBadge = surprise.poster_show_date_badge === false ? "" : posterDateText;
+  const celebrationIntensity = surprise.poster_celebration_intensity || "festive";
 
   function openSurprise() {
     if (opened) return;
     setOpened(true);
-    if (isBirthday && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setCelebrating(true);
+    setStage(2);
+    if (!posterHasAppeared) {
+      setPosterHasAppeared(true);
+      setPosterBurstActive(true);
+    }
   }
 
   return (
       <main className="relative min-h-screen overflow-x-hidden bg-[#f8eee7] text-stone-900">
-      {celebrating && <CelebrationRain className="fixed inset-0 z-30" />}
-
       {!opened ? (
-        <section className="relative mx-auto flex min-h-screen max-w-6xl items-center justify-center px-5 py-12 sm:px-8">
+        <section className="relative isolate mx-auto flex min-h-screen max-w-6xl items-center justify-center px-5 py-12 sm:px-8">
           {image && <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />}
           <div className="absolute inset-0 bg-black/65" />
-          <div className="relative z-10 w-full max-w-2xl rounded-[2rem] border border-white/20 bg-black/35 px-6 py-12 text-center shadow-2xl backdrop-blur-sm sm:px-12">
+          <CelebrationEffects occasion={occasion} intensity={celebrationIntensity} burstActive={false} mode="ambient" />
+          <div className="surprise-greeting relative z-10 w-full max-w-2xl rounded-[2rem] border border-white/20 bg-black/35 px-6 py-12 text-center shadow-2xl backdrop-blur-sm sm:px-12">
             <p className={`text-sm font-semibold uppercase tracking-[0.25em] ${theme.accent}`}>{occasion}</p>
-            <h1 className="mt-5 text-4xl font-semibold leading-tight sm:text-6xl">{isBirthday ? `Hello, ${name}. It’s your birthday!` : `Hello, ${name}. We have a ${occasion.toLowerCase()} surprise for you!`}</h1>
+            <h1 className="surprise-greeting__heading mt-5 text-4xl font-semibold leading-tight sm:text-6xl">{isBirthday ? `Hello, ${name}. It’s your birthday!` : `Hello, ${name}. We have a ${occasion.toLowerCase()} surprise for you!`}</h1>
             <p className="mt-5 text-lg text-white/85">Someone made a little moment just for you.</p>
             <button type="button" onClick={openSurprise} className="mt-9 rounded-full bg-white px-7 py-4 font-semibold text-stone-900 shadow-lg transition hover:scale-[1.02] hover:bg-white/90 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-white">Click to see your surprise</button>
           </div>
@@ -137,8 +167,31 @@ export default function SurprisePage() {
           message={surprise.message || ""}
           theme={surprise.theme || "rose"}
           imageUrl={image}
+          foregroundImageUrl={surprise.poster_foreground_image_url || null}
+          posterTopHeading={surprise.poster_top_heading}
+          posterSupportingMessage={surprise.poster_supporting_message}
+          posterDateBadge={posterDateBadge}
+          celebrationIntensity={celebrationIntensity}
+          posterBackgroundPositionX={surprise.poster_background_position_x}
+          posterBackgroundPositionY={surprise.poster_background_position_y}
+          posterBackgroundOpacity={surprise.poster_background_opacity}
+          posterForegroundPositionX={surprise.poster_foreground_position_x}
+          posterForegroundPositionY={surprise.poster_foreground_position_y}
+          posterForegroundScale={surprise.poster_foreground_scale}
+          posterForegroundFit={surprise.poster_foreground_fit}
+          posterForegroundOnTop={surprise.poster_foreground_on_top}
+          posterTextPositionX={surprise.poster_text_position_x}
+          posterTextPositionY={surprise.poster_text_position_y}
+          posterBurstActive={posterBurstActive}
           imageAlt={`Photo chosen for ${name}`}
+          foregroundImageAlt={`Foreground photo chosen for ${name}`}
           memories={memories}
+          stage={stage === 1 ? 2 : stage}
+          onStageChange={(nextStage) => {
+            if (nextStage === 3) setPosterBurstActive(false);
+            setStage(nextStage);
+          }}
+          onShowGreeting={() => { setPosterBurstActive(false); setOpened(false); setStage(1); }}
           musicUrl={musicUrl}
         />
       )}

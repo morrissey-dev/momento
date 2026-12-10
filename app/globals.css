@@ -38,15 +38,340 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.moment-reveal { animation: momento-reveal 700ms ease-out both; }
+@keyframes poster-background-enter {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes poster-foreground-enter {
+  from { opacity: 0; translate: -1rem 0.75rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes poster-heading-rise {
+  from { opacity: 0; translate: 0 0.75rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes poster-name-write {
+  from { clip-path: inset(0 100% 0 0); opacity: 0.35; }
+  to { clip-path: inset(0); opacity: 1; }
+}
+
+@keyframes poster-support-appear {
+  from { opacity: 0; translate: 0 0.3rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes poster-detail-appear {
+  from { opacity: 0; transform: translateY(-0.4rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes poster-firework-pop {
+  0% { opacity: 0; transform: scale(0.18) rotate(-8deg); }
+  18% { opacity: 0.92; }
+  70% { opacity: 0.58; }
+  100% { opacity: 0; transform: scale(1.3) rotate(14deg); }
+}
+
+@keyframes greeting-card-enter {
+  from { opacity: 0; transform: translateY(1.25rem) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes greeting-heading-enter {
+  from { opacity: 0; transform: translateY(1rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recipient-note-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes recipient-note-content-enter {
+  from { opacity: 0; transform: translateY(0.9rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes poster-ribbon-burst-left {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  12% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate3d(-5rem, 8rem, 0) rotate(250deg); }
+}
+
+@keyframes poster-ribbon-burst-right {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  12% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate3d(5rem, 8rem, 0) rotate(-250deg); }
+}
+
+@keyframes poster-confetti-burst-left {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  14% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(-4rem, 7rem, 0) rotate(420deg); }
+}
+
+@keyframes poster-confetti-burst-right {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  14% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(4rem, 7rem, 0) rotate(-420deg); }
+}
+
+@keyframes poster-petal-drift {
+  0% { opacity: 0; transform: translate3d(0, -0.5rem, 0) rotate(-12deg); }
+  12% { opacity: 0.5; }
+  80% { opacity: 0.36; }
+  100% { opacity: 0; transform: translate3d(1.5rem, 9rem, 0) rotate(150deg); }
+}
+
+@keyframes poster-sparkle-twinkle {
+  0%, 100% { opacity: 0.28; transform: scale(0.72) rotate(0deg); }
+  45% { opacity: 0.9; transform: scale(1) rotate(24deg); }
+}
+
+.poster-recipient-name {
+  color: #681d2a;
+  font-family: "Segoe Script", "Brush Script MT", cursive;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+
+.recipient-poster { container-type: inline-size; }
+.recipient-poster__background-frame { animation: poster-background-enter 1.2s ease-out both; }
+.recipient-poster__foreground { animation: poster-foreground-enter 800ms 450ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+.recipient-poster__top-heading { opacity: 0; animation: poster-detail-appear 700ms 3.35s ease-out both; }
+.recipient-poster__date-badge { opacity: 0; animation: poster-detail-appear 700ms 3.55s ease-out both; }
+.recipient-poster__heading-line { animation: poster-heading-rise 850ms 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.recipient-poster__name { clip-path: inset(0 100% 0 0); opacity: 0.35; animation: poster-name-write 1.15s 1.95s ease-out both; }
+.recipient-poster__support-line { opacity: 0; animation: poster-support-appear 650ms ease-out both; }
+
+.photo-transparency-preview {
+  background-color: #fffaf6;
+  background-image:
+    linear-gradient(45deg, #e9dfd8 25%, transparent 25%),
+    linear-gradient(-45deg, #e9dfd8 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e9dfd8 75%),
+    linear-gradient(-45deg, transparent 75%, #e9dfd8 75%);
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-size: 16px 16px;
+}
+
+.poster-ribbon,
+.poster-confetti,
+.poster-petal,
+.poster-flower,
+.poster-balloon,
+.poster-sparkle,
+.poster-firework,
+.poster-laurel,
+.poster-medal {
+  position: absolute;
+  pointer-events: none;
+}
+
+.poster-ribbon {
+  width: 1rem;
+  height: 4.5rem;
+  opacity: 0;
+  filter: drop-shadow(0 2px 3px rgba(70, 42, 34, 0.18));
+}
+
+.poster-ribbon--left { animation-name: poster-ribbon-burst-left; animation-timing-function: cubic-bezier(0.15, 0.65, 0.25, 1); animation-fill-mode: both; }
+.poster-ribbon--right { animation-name: poster-ribbon-burst-right; animation-timing-function: cubic-bezier(0.15, 0.65, 0.25, 1); animation-fill-mode: both; }
+
+.poster-confetti {
+  width: 0.32rem;
+  height: 0.62rem;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+}
+
+.poster-confetti--1 { width: 0.42rem; height: 0.42rem; border-radius: 50%; }
+.poster-confetti--2 { width: 0.48rem; height: 0.48rem; clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0 50%, 38% 36%); }
+.poster-confetti--left { animation-name: poster-confetti-burst-left; animation-timing-function: ease-out; animation-fill-mode: both; }
+.poster-confetti--right { animation-name: poster-confetti-burst-right; animation-timing-function: ease-out; animation-fill-mode: both; }
+
+.poster-petal {
+  width: 0.9rem;
+  height: 1.15rem;
+  opacity: 0;
+  animation: poster-petal-drift 15s ease-in-out infinite;
+}
+
+.poster-flower {
+  width: 1.2rem;
+  height: 1.2rem;
+  opacity: 0.38;
+}
+
+.poster-balloon {
+  width: 1.5rem;
+  height: 2.6rem;
+  opacity: 0.72;
+  animation: poster-balloon-drift 6s ease-in-out infinite;
+}
+
+.poster-sparkle {
+  width: 0.8rem;
+  height: 0.8rem;
+  animation: poster-sparkle-twinkle 4.8s ease-in-out infinite;
+}
+
+.poster-firework {
+  width: 4.5rem;
+  height: 4.5rem;
+  opacity: 0;
+  filter: drop-shadow(0 0 7px currentColor);
+  animation: poster-firework-pop 1.4s ease-out both;
+}
+
+.surprise-greeting { animation: greeting-card-enter 850ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.surprise-greeting__heading { animation: greeting-heading-enter 850ms 180ms ease-out both; }
+.recipient-note { animation: recipient-note-enter 500ms ease-out both; }
+.recipient-note__content { animation: recipient-note-content-enter 700ms 100ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@keyframes poster-balloon-drift {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-0.55rem) rotate(3deg); }
+}
+
+.poster-laurel { right: 2%; top: 49%; width: 3.5rem; height: 4.2rem; opacity: 0.68; }
+.poster-medal { right: 13%; top: 47%; width: 2.3rem; height: 3.2rem; opacity: 0.82; }
 
 .moment-fall {
   animation: momento-fall 8.5s linear both;
   will-change: transform, opacity;
 }
 
+.recipient-filmstrip {
+  position: absolute;
+  inset: -18%;
+  z-index: 0;
+  overflow: hidden;
+  background: linear-gradient(135deg, #2b1f1a 0%, #7c5e50 48%, #d7b29d 100%);
+  transform: rotate(-8deg) scale(1.12);
+}
+
+.recipient-filmstrip-track {
+  position: absolute;
+  left: -30%;
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.recipient-filmstrip-sequence {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding-right: 10px;
+}
+
+.recipient-filmstrip-image {
+  width: clamp(150px, 19vw, 280px);
+  height: clamp(210px, 27vw, 390px);
+  flex: none;
+  border: 5px solid rgba(255, 255, 255, 0.78);
+  border-radius: 18px;
+  object-fit: cover;
+  box-shadow: 0 14px 35px rgba(24, 16, 13, 0.24);
+  user-select: none;
+}
+
+.recipient-filmstrip-track-1 {
+  top: 9%;
+  animation: recipient-filmstrip-right 38s linear infinite;
+}
+
+.recipient-filmstrip-track-2 {
+  top: 42%;
+  animation: recipient-filmstrip-left 44s linear infinite;
+}
+
+.recipient-filmstrip-track-3 {
+  top: 75%;
+  animation: recipient-filmstrip-right 41s linear infinite;
+}
+
+.recipient-filmstrip-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.12), transparent 36%),
+    linear-gradient(90deg, rgba(34, 24, 20, 0.54), rgba(34, 24, 20, 0.18) 45%, rgba(34, 24, 20, 0.54));
+}
+
+.recipient-filmstrip-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 241, 224, 0.9), transparent 24%),
+    radial-gradient(circle at 78% 72%, rgba(231, 177, 145, 0.55), transparent 30%),
+    linear-gradient(135deg, #8e6d60, #d8b6a3 55%, #4d3a33);
+}
+
+.recipient-fallback-orbit {
+  position: absolute;
+  width: 38rem;
+  height: 38rem;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+}
+
+.recipient-fallback-orbit-one {
+  left: -14rem;
+  top: -12rem;
+}
+
+.recipient-fallback-orbit-two {
+  right: -12rem;
+  bottom: -16rem;
+}
+
+@keyframes recipient-filmstrip-right {
+  from { transform: translate3d(-50%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes recipient-filmstrip-left {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .moment-fall { display: none; animation: none; }
-  .moment-reveal { animation: none; }
+  .recipient-poster__background,
+  .recipient-poster__foreground,
+  .recipient-poster__background-frame,
+  .recipient-poster__top-heading,
+  .recipient-poster__date-badge,
+  .recipient-poster__heading-line,
+  .recipient-poster__name,
+  .recipient-poster__support-line,
+  .surprise-greeting,
+  .surprise-greeting__heading,
+  .recipient-note,
+  .recipient-note__content,
+  .poster-petal,
+  .poster-balloon,
+  .poster-firework,
+  .poster-sparkle {
+    animation: none !important;
+    clip-path: none;
+    opacity: 1;
+    transform: none;
+  }
+  .poster-ribbon,
+  .poster-confetti,
+  .poster-firework { display: none; }
+  .recipient-filmstrip-track { animation: none; }
   *, *::before, *::after { scroll-behavior: auto !important; }
 }

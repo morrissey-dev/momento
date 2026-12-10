@@ -9,13 +9,14 @@ Requirements: Node.js 20 or newer and npm.
 1. Install dependencies with `npm ci`.
 2. Create a Supabase project and apply [`supabase/setup.sql`](supabase/setup.sql) in the Supabase SQL editor.
 3. Copy `.env.example` to `.env.local` and fill in the project URL and **publishable** (formerly anon) key from Supabase Project Settings → API Keys.
-4. Run `npm run dev`, then open [http://localhost:3000](http://localhost:3000).
+4. To enable AI cutouts, add a server-side Leonardo API key as `LEONARDO_API_KEY`. This is optional; transparent PNG uploads work without it.
+5. Run `npm run dev`, then open [http://localhost:3000](http://localhost:3000).
 
 The browser uses only the Supabase publishable key. Do not put a service-role or secret key in a `NEXT_PUBLIC_` variable or client code. The app reports missing local configuration when someone tries to create a surprise; it does not include or invent project credentials.
 
 ## Supabase schema and access
 
-`supabase/setup.sql` creates the `surprises` and `memories` tables, enables RLS, creates the `surprise-photos` public Storage bucket with a 5 MB limit and JPEG/PNG/WebP restrictions, and installs the `get_public_surprise(uuid)` RPC. If a project already has tables from an earlier schema, review the SQL and reconcile any column or type differences before applying it; this repository contains no original schema/migrations to compare.
+`supabase/setup.sql` creates the `surprises` and `memories` tables, enables RLS, creates the `surprise-photos` public Storage bucket with a 5 MB limit and JPEG/PNG/WebP restrictions, and installs the `get_public_surprise(uuid)` RPC. For an existing project, apply the poster migrations required by its current schema: [`supabase/add-poster-foreground-image.sql`](supabase/add-poster-foreground-image.sql) for layered poster photos and copy, [`supabase/add-poster-layout-controls.sql`](supabase/add-poster-layout-controls.sql) for the later placement controls when missing, and [`supabase/add-birthday-poster-settings.sql`](supabase/add-birthday-poster-settings.sql) for optional birthday details, date visibility, and celebration intensity. If a project already has tables from an earlier schema, review the SQL and reconcile any column or type differences before applying it; this repository contains no original schema/migrations to compare.
 
 The client can insert and delete surprise and memory rows under RLS, but it has no direct table read policy. The recipient route calls the RPC, which returns only recipient-facing fields for the UUID in the requested share link. Surprise UUIDs are random bearer links: anyone who obtains a link can see that surprise and its photos. This is a share-link privacy model, not authentication or access control against someone with the link. Photo objects are in a public bucket so their public URLs work; anyone who obtains an object URL can view that image. Do not store highly sensitive information or photos here.
 
@@ -29,12 +30,16 @@ Anonymous delete access is intentionally not granted. If creation fails after a 
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Browser | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser | Supabase publishable key governed by RLS |
+| `LEONARDO_API_KEY` | Server only | Optional Leonardo AI Remove BG API key |
 
 No service-role key is required or used by this app. Keep `.env.local` out of source control.
+
+AI background removal is optional and uses Leonardo AI's Remove BG API from the server-side `/api/remove-background` route. A creator must explicitly consent for each photo before it is sent; without consent, the photo stays in the browser until its normal creator-selected Supabase upload. The API key is never exposed to the browser. Leonardo receives the photo for processing; review its current privacy and retention terms before enabling this feature. Use provider account quotas and production rate limiting before making the feature publicly available.
 
 ## Checks
 
 ```bash
+npm test
 npm run lint
 npm run typecheck
 npm run build
