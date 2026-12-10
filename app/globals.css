@@ -305,11 +305,13 @@ body {
 
 .recipient-filmstrip-track-1 {
   top: 8%;
+  transform: rotate(7deg);
   animation: recipient-filmstrip-down-right 38s linear infinite;
 }
 
 .recipient-filmstrip-track-2 {
   top: 58%;
+  transform: rotate(7deg);
   animation: recipient-filmstrip-up-left 44s linear infinite;
 }
 
