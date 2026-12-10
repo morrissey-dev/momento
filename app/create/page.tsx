@@ -47,7 +47,7 @@ export default function CreatePage() {
   const [backgroundMemoryId, setBackgroundMemoryId] = useState("");
   const [foregroundMemoryId, setForegroundMemoryId] = useState("");
   const [posterBackgroundMemoryId, setPosterBackgroundMemoryId] = useState("");
-  const [posterForegroundIsCutout, setPosterForegroundIsCutout] = useState(false);
+  const [transparentPhotoIds, setTransparentPhotoIds] = useState<Set<string>>(() => new Set());
   const [posterBackgroundX, setPosterBackgroundX] = useState(68);
   const [posterBackgroundY, setPosterBackgroundY] = useState(35);
   const [posterBackgroundOpacity, setPosterBackgroundOpacity] = useState(55);
@@ -78,6 +78,10 @@ export default function CreatePage() {
   const selectedForegroundPhotoId = selectedForegroundPhoto?.id ?? null;
   const selectedForegroundPhotoPreview = selectedForegroundPhoto?.preview ?? null;
   const selectedForegroundCutoutPreview = selectedForegroundPhoto?.cutoutPreview ?? null;
+  const posterForegroundIsCutout = Boolean(
+    selectedForegroundPhoto &&
+    (selectedForegroundPhoto.cutoutPreview || transparentPhotoIds.has(selectedForegroundPhoto.id))
+  );
   const isBirthdayOccasion = occasion.trim().toLowerCase() === "birthday";
   const birthdayDayValue = recipientBirthdayDay ? Number(recipientBirthdayDay) : null;
   const birthdayMonthValue = recipientBirthdayMonth ? Number(recipientBirthdayMonth) : null;
@@ -94,17 +98,16 @@ export default function CreatePage() {
 
   useEffect(() => {
     let active = true;
-    setPosterForegroundIsCutout(false);
-
-    if (!selectedForegroundPhotoId) return;
-    if (selectedForegroundCutoutPreview) {
-      setPosterForegroundIsCutout(true);
-      return;
-    }
-    if (!selectedForegroundPhotoPreview) return;
+    if (!selectedForegroundPhotoId || !selectedForegroundPhotoPreview || selectedForegroundCutoutPreview) return;
 
     void detectImageTransparency(selectedForegroundPhotoPreview).then((hasTransparency) => {
-      if (active) setPosterForegroundIsCutout(hasTransparency);
+      if (!active || !hasTransparency) return;
+      setTransparentPhotoIds((current) => {
+        if (current.has(selectedForegroundPhotoId)) return current;
+        const next = new Set(current);
+        next.add(selectedForegroundPhotoId);
+        return next;
+      });
     });
     return () => { active = false; };
   }, [selectedForegroundPhotoId, selectedForegroundPhotoPreview, selectedForegroundCutoutPreview]);
