@@ -449,6 +449,12 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .moment-fall { display: none; animation: none; }
+  .recipient-cover__background,
+  .recipient-cover__foreground,
+  .recipient-cover__eyebrow,
+  .recipient-cover__heading,
+  .recipient-cover__support,
+  .recipient-cover__button,
   .recipient-poster__background,
   .recipient-poster__foreground,
   .recipient-poster__background-frame,

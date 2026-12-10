@@ -43,7 +43,7 @@ export default function RecipientCover({
     : `Hello ${recipientName}, a special ${lowerOccasion === "just because" ? "moment" : lowerOccasion} is waiting for you!`;
 
   return (
-    <section className="recipient-cover relative isolate mx-auto flex min-h-[min(860px,100svh)] w-full max-w-[1180px] overflow-hidden bg-[#efd8d3] text-[#3d1721]" aria-label="Recipient surprise opening">
+    <section className="recipient-cover relative isolate mx-auto flex min-h-[100svh] w-full max-w-none overflow-hidden bg-[#efd8d3] text-[#3d1721]" aria-label="Recipient surprise opening">
       {backgroundImageUrl ? (
         <img
           src={backgroundImageUrl}
