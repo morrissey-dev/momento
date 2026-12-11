@@ -29,7 +29,7 @@ create table if not exists public.surprises (
   poster_foreground_fit text not null default 'contain' check (poster_foreground_fit in ('contain', 'cover')),
   poster_foreground_on_top boolean not null default true,
   poster_text_position_x integer not null default 54 check (poster_text_position_x between 5 and 58),
-  poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 10),
+  poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 32),
   created_at timestamptz not null default now()
 );
 create table if not exists public.memories (
@@ -64,7 +64,7 @@ alter table public.surprises add column if not exists poster_foreground_scale in
 alter table public.surprises add column if not exists poster_foreground_fit text not null default 'contain' check (poster_foreground_fit in ('contain', 'cover'));
 alter table public.surprises add column if not exists poster_foreground_on_top boolean not null default true;
 alter table public.surprises add column if not exists poster_text_position_x integer not null default 54 check (poster_text_position_x between 5 and 58);
-alter table public.surprises add column if not exists poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 10);
+alter table public.surprises add column if not exists poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 32);
 alter table public.memories add column if not exists id uuid default gen_random_uuid();
 alter table public.memories add column if not exists caption text;
 alter table public.memories add column if not exists use_in_filmstrip boolean not null default false;
