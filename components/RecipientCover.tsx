@@ -50,7 +50,7 @@ export default function RecipientCover({
           src={backgroundImageUrl}
           alt=""
           decoding="async"
-          className="recipient-cover__background absolute right-0 top-0 z-0 h-full w-[78%] object-cover"
+          className={`recipient-cover__background absolute top-0 z-0 h-full w-[78%] object-cover ${portraitOnRight ? "left-0" : "right-0"}`}
           style={{ objectPosition: "62% 38%" }}
         />
       ) : (
@@ -59,7 +59,14 @@ export default function RecipientCover({
       {photos.some((photo) => photo.use_in_filmstrip === true) && (
         <RecipientPhotoFilmstrip photos={photos} className="recipient-cover__filmstrip" />
       )}
-      <div className="recipient-cover__veil absolute inset-0 z-[2] bg-[linear-gradient(90deg,rgba(248,237,229,.96)_0%,rgba(248,237,229,.78)_34%,rgba(248,237,229,.08)_72%,rgba(248,237,229,.18)_100%),linear-gradient(180deg,rgba(255,248,243,.08),rgba(69,35,43,.12))]" />
+      <div
+        className="recipient-cover__veil absolute inset-0 z-[2]"
+        style={{
+          backgroundImage: portraitOnRight
+            ? "linear-gradient(90deg,rgba(248,237,229,.96) 0%,rgba(248,237,229,.78) 34%,rgba(248,237,229,.08) 72%,rgba(248,237,229,.18) 100%),linear-gradient(180deg,rgba(255,248,243,.08),rgba(69,35,43,.12))"
+            : "linear-gradient(270deg,rgba(248,237,229,.96) 0%,rgba(248,237,229,.78) 34%,rgba(248,237,229,.08) 72%,rgba(248,237,229,.18) 100%),linear-gradient(180deg,rgba(255,248,243,.08),rgba(69,35,43,.12))",
+        }}
+      />
 
       {foregroundImageUrl && (
         <figure
@@ -98,7 +105,7 @@ export default function RecipientCover({
           <h1 className={`recipient-cover__heading mt-5 max-w-[12ch] font-serif ${portraitOnRight ? "mr-auto ml-0" : "ml-auto"} text-[clamp(2.5rem,8vw,6.5rem)] leading-[.88] tracking-[-.055em] text-[#4b1724]">
             {greeting}
           </h1>
-          <p className="recipient-cover__support mt-5 ml-auto max-w-[29rem] text-base leading-7 text-[#5d4146] sm:text-lg">
+          <p className={`recipient-cover__support mt-5 ${portraitOnRight ? "mr-auto ml-0 text-left" : "ml-auto text-right"} max-w-[29rem] text-base leading-7 text-[#5d4146] sm:text-lg`}>
             Someone made a little moment just for you.
           </p>
           <button

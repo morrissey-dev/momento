@@ -640,9 +640,9 @@ export default function CreatePage() {
               <div>
                 <h3 className="font-semibold">Faded portrait crop</h3>
                 <label htmlFor="poster-background-x" className="mt-3 flex justify-between gap-3 text-sm"><span>Horizontal crop</span><span>{posterBackgroundX}%</span></label>
-                <input id="poster-background-x" type="range" min="0" max="100" value={posterBackgroundX} onChange={(event) => setPosterBackgroundX(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <input id="poster-background-x" type="range" min="0" max="100" value={posterBackgroundX} onChange={(event) => { setPosterComposition("custom"); setPosterBackgroundX(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
                 <label htmlFor="poster-background-y" className="mt-3 flex justify-between gap-3 text-sm"><span>Vertical crop</span><span>{posterBackgroundY}%</span></label>
-                <input id="poster-background-y" type="range" min="0" max="100" value={posterBackgroundY} onChange={(event) => setPosterBackgroundY(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <input id="poster-background-y" type="range" min="0" max="100" value={posterBackgroundY} onChange={(event) => { setPosterComposition("custom"); setPosterBackgroundY(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
                 <label htmlFor="poster-background-opacity" className="mt-3 flex justify-between gap-3 text-sm"><span>Portrait opacity</span><span>{posterBackgroundOpacity}%</span></label>
                 <input id="poster-background-opacity" type="range" min="25" max="75" value={posterBackgroundOpacity} onChange={(event) => { setPosterComposition("custom"); setPosterBackgroundOpacity(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
               </div>
