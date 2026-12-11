@@ -608,28 +608,62 @@ export default function CreatePage() {
           {memories.length > 0 && <fieldset className="mt-6 rounded-2xl border border-[#eaded5] bg-[#fffaf5] p-4 sm:p-5">
             <legend className="px-2 font-semibold">Choose a poster composition</legend>
             <p className="text-sm text-[#7c6d65]">Choose the arrangement first. You can fine-tune every position below. The same arrangement is saved for the recipient.</p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
               {([
-                { value: "classic", title: "Classic poster", description: "Portrait left, greeting on the right." },
-                { value: "mirror", title: "Mirrored poster", description: "Portrait right, greeting on the left." },
-                { value: "photo-led", title: "Portrait-led", description: "Larger portrait with a softer background." },
-              ] as const).map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={posterComposition === option.value}
-                  onClick={() => applyPosterComposition(option.value)}
-                  className={`rounded-xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d97745] ${posterComposition === option.value ? "border-[#d97745] bg-white ring-2 ring-[#d97745]/20" : "border-[#eaded5] bg-white/60 hover:bg-white"}`}
-                >
-                  <span className="relative mx-auto block aspect-[4/5] w-16 overflow-hidden rounded-md bg-[#f2ded8] shadow-inner">
-                    <span className={`absolute top-0 h-[75%] w-[75%] bg-[#bd8b8c]/55 ${option.value === "mirror" ? "left-0" : "right-0"}`} />
-                    <span className={`absolute bottom-0 h-[82%] w-[52%] bg-[#6e3d46]/75 ${option.value === "mirror" ? "right-0" : "left-0"}`} />
-                    <span className={`absolute bottom-2 h-[25%] w-[38%] bg-[#681d2a] ${option.value === "mirror" ? "left-1" : "right-1"}`} />
-                  </span>
-                  <span className="mt-3 block font-semibold">{option.title}</span>
-                  <span className="mt-1 block text-xs leading-5 text-[#7c6d65]">{option.description}</span>
-                </button>
-              ))}
+                { value: "classic", title: "Classic poster", description: "Portrait left, greeting at the lower right." },
+                { value: "mirror", title: "Mirrored poster", description: "Portrait right, greeting at the lower left." },
+                { value: "photo-led", title: "Portrait-led", description: "A larger portrait with a softer backdrop." },
+              ] as const).map((option) => {
+                const mirror = option.value === "mirror";
+                const foregroundSource = selectedForegroundPhoto?.cutoutPreview || selectedForegroundPhoto?.preview;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={posterComposition === option.value}
+                    onClick={() => applyPosterComposition(option.value)}
+                    className={`rounded-2xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d97745] ${posterComposition === option.value ? "border-[#d97745] bg-white ring-2 ring-[#d97745]/20 shadow-md" : "border-[#eaded5] bg-white/60 hover:bg-white"}`}
+                  >
+                    <span className="relative mx-auto block aspect-[4/5] w-full max-w-[150px] overflow-hidden rounded-xl bg-gradient-to-br from-[#f7e5dc] via-[#ecd1cf] to-[#f3e6d1] shadow-inner">
+                      {selectedPosterBackgroundPhoto?.preview && (
+                        <img
+                          src={selectedPosterBackgroundPhoto.preview}
+                          alt=""
+                          draggable={false}
+                          className="absolute inset-0 h-full w-full object-cover"
+                          style={{ opacity: option.value === "photo-led" ? 0.38 : 0.58, objectPosition: "center 35%" }}
+                        />
+                      )}
+                      <span className={`absolute inset-0 ${option.value === "photo-led" ? "bg-gradient-to-t from-[#f5e6dc]/95 via-[#f5e6dc]/15 to-white/5" : "bg-gradient-to-t from-[#f5e6dc]/95 via-[#f5e6dc]/10 to-white/10"}`} />
+                      {foregroundSource && (
+                        <img
+                          src={foregroundSource}
+                          alt=""
+                          draggable={false}
+                          className={`absolute bottom-0 z-10 h-[91%] object-contain object-bottom ${option.value === "photo-led" ? "w-[78%]" : "w-[66%]"} ${mirror ? "right-[-4%]" : "left-[-4%]"}`}
+                          style={{
+                            maskImage: mirror
+                              ? "linear-gradient(90deg, transparent 0%, black 34%, black 100%)"
+                              : "linear-gradient(90deg, black 0%, black 66%, transparent 100%)",
+                            WebkitMaskImage: mirror
+                              ? "linear-gradient(90deg, transparent 0%, black 34%, black 100%)"
+                              : "linear-gradient(90deg, black 0%, black 66%, transparent 100%)",
+                          }}
+                        />
+                      )}
+                      <span className={`absolute bottom-[8%] z-20 w-[55%] ${mirror ? "left-[5%] text-left" : "right-[5%] text-left"}`}>
+                        <span className="block text-[6px] font-semibold uppercase tracking-[.22em] text-[#7b3944]">{occasion}</span>
+                        <span className="mt-1 block text-[clamp(12px,2.4vw,19px)] font-black leading-[.88] tracking-[-.06em] text-[#681d2a]">
+                          {occasion.trim().toLowerCase() === "birthday" ? <>Happy<br />Birthday</> : occasion}
+                        </span>
+                        <span className="mt-1 block break-words font-serif text-[clamp(10px,1.8vw,15px)] italic leading-none text-[#7b3944]">{recipientName.trim() || "Their name"}</span>
+                      </span>
+                    </span>
+                    <span className="mt-3 block font-semibold">{option.title}</span>
+                    <span className="mt-1 block text-xs leading-5 text-[#7c6d65]">{option.description}</span>
+                  </button>
+                );
+              })}
             </div>
             {posterComposition === "custom" && <p className="mt-3 text-sm font-medium text-[#9a4d2c]">Custom arrangement — your manual adjustments are active.</p>}
           </fieldset>}
