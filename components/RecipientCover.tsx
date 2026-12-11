@@ -102,7 +102,7 @@ export default function RecipientCover({
           <p className="recipient-cover__eyebrow text-[clamp(.65rem,1.2vw,.82rem)] font-bold uppercase tracking-[.38em] text-[#7a3542]">
             {occasion}
           </p>
-          <h1 className={`recipient-cover__heading mt-5 max-w-[12ch] font-serif ${portraitOnRight ? "mr-auto ml-0" : "ml-auto"} text-[clamp(2.5rem,8vw,6.5rem)] leading-[.88] tracking-[-.055em] text-[#4b1724]">
+          <h1 className={`recipient-cover__heading mt-5 max-w-[12ch] font-serif ${portraitOnRight ? "mr-auto ml-0" : "ml-auto"} text-[clamp(2.5rem,8vw,6.5rem)] leading-[.88] tracking-[-.055em] text-[#4b1724]`}>
             {greeting}
           </h1>
           <p className={`recipient-cover__support mt-5 ${portraitOnRight ? "mr-auto ml-0 text-left" : "ml-auto text-right"} max-w-[29rem] text-base leading-7 text-[#5d4146] sm:text-lg`}>
