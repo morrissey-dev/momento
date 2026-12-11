@@ -19,6 +19,7 @@ type Surprise = {
   music_url: string | null;
   theme: string | null;
   background_image_url: string | null;
+  poster_background_image_url?: string | null;
   poster_foreground_image_url: string | null;
   poster_foreground_is_cutout?: boolean | null;
   poster_top_heading?: string | null;
@@ -116,7 +117,8 @@ export default function SurprisePage() {
   const name = surprise.recipient_name?.trim() || "there";
   const occasion = occasionLabel(surprise.occasion);
   const isBirthday = occasion.toLowerCase() === "birthday";
-  const image = surprise.background_image_url || memories[0]?.image_url || null;
+  const greetingImage = surprise.background_image_url || memories[0]?.image_url || null;
+  const posterBackgroundImage = surprise.poster_background_image_url || surprise.background_image_url || memories[0]?.image_url || null;
   const musicUrl = safeMusicUrl(surprise.music_url);
   const generatedBirthdayBadge = isBirthday
     ? formatBirthdayBadge(surprise.recipient_birthday_day ?? null, surprise.recipient_birthday_month ?? null) || ""
@@ -141,7 +143,7 @@ export default function SurprisePage() {
         <RecipientCover
           occasion={occasion}
           recipientName={name}
-          backgroundImageUrl={image}
+          backgroundImageUrl={greetingImage}
           foregroundImageUrl={surprise.poster_foreground_image_url || null}
           foregroundIsCutout={surprise.poster_foreground_is_cutout === true}
           foregroundPositionX={surprise.poster_foreground_position_x ?? 0}
@@ -149,6 +151,7 @@ export default function SurprisePage() {
           foregroundScale={surprise.poster_foreground_scale ?? 100}
           foregroundFit={surprise.poster_foreground_fit ?? "contain"}
           celebrationIntensity={celebrationIntensity}
+          photos={memories}
           onOpen={openSurprise}
         />
       ) : (
@@ -158,7 +161,7 @@ export default function SurprisePage() {
           senderName={surprise.sender_name || ""}
           message={surprise.message || ""}
           theme={surprise.theme || "rose"}
-          imageUrl={image}
+          imageUrl={posterBackgroundImage}
           foregroundImageUrl={surprise.poster_foreground_image_url || null}
           posterForegroundIsCutout={surprise.poster_foreground_is_cutout === true}
           posterTopHeading={surprise.poster_top_heading}

@@ -1,3 +1,5 @@
+"use client";
+
 /* eslint-disable @next/next/no-img-element -- Supabase public URLs are intentionally rendered directly. */
 
 type FilmstripPhoto = {
@@ -6,6 +8,9 @@ type FilmstripPhoto = {
   caption?: string | null;
   use_in_filmstrip?: boolean | null;
 };
+
+const REPEATED_SEQUENCES = 3;
+const MIN_SEQUENCE_PHOTOS = 8;
 
 export default function RecipientPhotoFilmstrip({
   photos,
@@ -24,7 +29,12 @@ export default function RecipientPhotoFilmstrip({
     );
   }
 
-  const sets = [eligiblePhotos, [...eligiblePhotos].reverse()];
+  const sequenceLength = Math.max(MIN_SEQUENCE_PHOTOS, eligiblePhotos.length);
+  const forwardSequence = Array.from(
+    { length: sequenceLength },
+    (_, index) => eligiblePhotos[index % eligiblePhotos.length]
+  );
+  const sets = [forwardSequence, [...forwardSequence].reverse()];
 
   return (
     <div aria-hidden="true" className={`recipient-filmstrip ${className}`}>
@@ -33,14 +43,14 @@ export default function RecipientPhotoFilmstrip({
           key={stripIndex}
           className={`recipient-filmstrip-track recipient-filmstrip-track-${stripIndex + 1}`}
         >
-          {[0, 1].map((copyIndex) => (
+          {Array.from({ length: REPEATED_SEQUENCES }, (_, copyIndex) => (
             <div className="recipient-filmstrip-sequence" key={copyIndex}>
               {sequence.map((photo, photoIndex) => (
                 <img
                   key={`${copyIndex}-${photo.id}-${photoIndex}`}
                   src={photo.image_url}
                   alt=""
-                  loading={stripIndex === 0 && copyIndex === 0 && photoIndex < 4 ? "eager" : "lazy"}
+                  loading={copyIndex < 2 && photoIndex < 4 ? "eager" : "lazy"}
                   decoding="async"
                   draggable={false}
                   className="recipient-filmstrip-image"
