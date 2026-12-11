@@ -38,6 +38,7 @@ export default function RecipientCover({
 }: RecipientCoverProps) {
   const lowerOccasion = occasion.trim().toLowerCase();
   const isBirthday = lowerOccasion === "birthday";
+  const portraitOnRight = foregroundPositionX >= 20;
   const greeting = isBirthday
     ? `Hello ${recipientName}, it’s your birthday!`
     : `Hello ${recipientName}, a special ${lowerOccasion === "just because" ? "moment" : lowerOccasion} is waiting for you!`;
@@ -62,10 +63,19 @@ export default function RecipientCover({
 
       {foregroundImageUrl && (
         <figure
-          className={`recipient-cover__foreground absolute bottom-0 left-0 z-20 h-[82%] w-[58%] ${foregroundIsCutout ? "" : "rounded-t-[12rem] border-[8px] border-[#fff8f1]/55 bg-[#c99695]/12 p-3 shadow-[0_24px_70px_rgba(61,23,33,.18)]"}`}
+          className={`recipient-cover__foreground absolute z-20 h-[92%] w-[58%] ${foregroundIsCutout ? "overflow-visible" : "overflow-hidden"}`}
           style={{
-            marginLeft: `${foregroundPositionX}%`,
-            marginBottom: `${foregroundPositionY * 0.35}%`,
+            left: `${foregroundPositionX}%`,
+            top: `${foregroundPositionY}%`,
+            height: `calc(94% - ${foregroundPositionY}%)`,
+            ...(foregroundIsCutout ? {} : {
+              maskImage: portraitOnRight
+                ? "linear-gradient(90deg, transparent 0%, black 28%, black 100%)"
+                : "linear-gradient(90deg, black 0%, black 72%, transparent 100%)",
+              WebkitMaskImage: portraitOnRight
+                ? "linear-gradient(90deg, transparent 0%, black 28%, black 100%)"
+                : "linear-gradient(90deg, black 0%, black 72%, transparent 100%)",
+            }),
           }}
         >
           <img
@@ -81,11 +91,11 @@ export default function RecipientCover({
       <CelebrationEffects occasion={occasion} intensity={celebrationIntensity} burstActive={false} mode="ambient" />
 
       <div className="relative z-30 mx-auto flex w-full max-w-[1180px] items-end px-5 pb-10 sm:items-center sm:px-12 sm:py-16">
-        <div className="ml-auto w-full max-w-[43rem] rounded-none pb-4 text-right sm:pb-0">
+        <div className={`${portraitOnRight ? "mr-auto ml-0 text-left" : "ml-auto text-right"} w-full max-w-[43rem] rounded-none pb-4 sm:pb-0`}>
           <p className="recipient-cover__eyebrow text-[clamp(.65rem,1.2vw,.82rem)] font-bold uppercase tracking-[.38em] text-[#7a3542]">
             {occasion}
           </p>
-          <h1 className="recipient-cover__heading mt-5 max-w-[12ch] ml-auto font-serif text-[clamp(2.5rem,8vw,6.5rem)] leading-[.88] tracking-[-.055em] text-[#4b1724]">
+          <h1 className={`recipient-cover__heading mt-5 max-w-[12ch] font-serif ${portraitOnRight ? "mr-auto ml-0" : "ml-auto"} text-[clamp(2.5rem,8vw,6.5rem)] leading-[.88] tracking-[-.055em] text-[#4b1724]">
             {greeting}
           </h1>
           <p className="recipient-cover__support mt-5 ml-auto max-w-[29rem] text-base leading-7 text-[#5d4146] sm:text-lg">

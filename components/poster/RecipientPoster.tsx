@@ -53,11 +53,12 @@ export default function RecipientPoster({
 }: RecipientPosterProps) {
   const isBirthday = occasion.trim().toLowerCase() === "birthday";
   const nameScale = Math.min(1, 24 / Math.max(24, recipientName.length));
-  const nameMinRem = Math.max(0.85, 1.3 * nameScale);
-  const nameMaxRem = Math.max(nameMinRem, 3.6 * nameScale);
+  const nameMinRem = Math.max(1.05, 1.55 * nameScale);
+  const nameMaxRem = Math.max(nameMinRem, 4.25 * nameScale);
   const supportScale = Math.min(1, 180 / Math.max(180, supportingMessage.length));
-  const supportRem = Math.max(0.58, 0.9 * supportScale);
+  const supportRem = Math.max(0.68, 0.95 * supportScale);
   const supportLines = supportingMessage.trim().split(/\n/).filter(Boolean);
+  const portraitOnRight = foregroundPositionX >= 20;
 
   return (
     <section
@@ -72,11 +73,15 @@ export default function RecipientPoster({
       {backgroundImageUrl && (
         <div
           aria-hidden="true"
-          className="recipient-poster__background-frame pointer-events-none absolute -right-[3%] top-0 h-[76%] w-[79%]"
+          className={`recipient-poster__background-frame pointer-events-none absolute top-0 h-[78%] w-[82%] ${portraitOnRight ? "-left-[3%]" : "-right-[3%]"}`}
           style={{
             zIndex: foregroundOnTop ? 0 : 12,
-            maskImage: "linear-gradient(90deg, transparent 0%, black 25%, black 100%)",
-            WebkitMaskImage: "linear-gradient(90deg, transparent 0%, black 25%, black 100%)",
+            maskImage: portraitOnRight
+              ? "linear-gradient(90deg, black 0%, black 72%, transparent 100%)"
+              : "linear-gradient(90deg, transparent 0%, black 28%, black 100%)",
+            WebkitMaskImage: portraitOnRight
+              ? "linear-gradient(90deg, black 0%, black 72%, transparent 100%)"
+              : "linear-gradient(90deg, transparent 0%, black 28%, black 100%)",
           }}
         >
           <img
@@ -105,19 +110,28 @@ export default function RecipientPoster({
 
       {foregroundImageUrl && (
         <figure
-          className={`recipient-poster__foreground pointer-events-none absolute h-[88%] w-[53%] ${foregroundIsCutout ? "overflow-visible" : "overflow-hidden rounded-t-[7rem] border-[5px] border-[#fff9f2]/70 bg-[#dba9a1]/20 p-2 shadow-[0_10px_28px_rgba(74,38,38,.18)]"}`}
+          className={`recipient-poster__foreground pointer-events-none absolute h-[92%] w-[58%] ${foregroundIsCutout ? "overflow-visible" : "overflow-hidden"}`}
           style={{
             zIndex: foregroundOnTop ? 10 : 4,
             left: `${foregroundPositionX}%`,
             top: `${foregroundPositionY}%`,
-            width: `calc(53% - ${foregroundPositionX}%)`,
+            width: "58%",
+            height: `calc(94% - ${foregroundPositionY}%)`,
+            ...(foregroundIsCutout ? {} : {
+              maskImage: portraitOnRight
+                ? "linear-gradient(90deg, transparent 0%, black 28%, black 100%)"
+                : "linear-gradient(90deg, black 0%, black 72%, transparent 100%)",
+              WebkitMaskImage: portraitOnRight
+                ? "linear-gradient(90deg, transparent 0%, black 28%, black 100%)"
+                : "linear-gradient(90deg, black 0%, black 72%, transparent 100%)",
+            }),
           }}
         >
           <img
             src={foregroundImageUrl}
             alt={foregroundImageAlt}
             decoding="async"
-            className="h-full w-full object-bottom drop-shadow-[0_8px_12px_rgba(74,38,38,.16)]"
+            className="h-full w-full object-bottom drop-shadow-[0_12px_20px_rgba(74,38,38,.2)]"
             style={{
               objectFit: foregroundFit,
               transform: `scale(${foregroundScale / 100})`,
@@ -129,7 +143,7 @@ export default function RecipientPoster({
 
       <CelebrationEffects occasion={occasion} intensity={celebrationIntensity} burstActive={burstActive} />
 
-      <p className="recipient-poster__top-heading absolute left-[7%] right-[7%] top-[4.5%] z-40 text-center text-[clamp(.48rem,1.35vw,.78rem)] font-medium uppercase tracking-[.34em] text-[#4c3030] sm:tracking-[.48em]">
+      <p className="recipient-poster__top-heading absolute left-[7%] right-[7%] top-[4.5%] z-40 text-center text-[clamp(.55rem,1.8cqw,.9rem)] font-medium uppercase tracking-[.34em] text-[#4c3030] sm:tracking-[.48em]">
         {topHeading.trim() || occasion}
       </p>
 
@@ -137,19 +151,19 @@ export default function RecipientPoster({
         <div
           role="img"
           aria-label={`Occasion date: ${dateBadge}`}
-          className="recipient-poster__date-badge absolute left-[4.5%] top-[44%] z-30 flex aspect-square w-[13%] max-w-[5.5rem] -rotate-12 items-center justify-center rounded-full border border-[#772c37]/65 bg-[#fff9f3]/50 p-1 text-center text-[clamp(.45rem,1.2vw,.72rem)] font-bold uppercase leading-tight tracking-[.08em] text-[#681e2b]"
+          className={`recipient-poster__date-badge absolute top-[44%] z-30 flex aspect-square w-[13%] max-w-[5.5rem] -rotate-12 items-center justify-center rounded-full border border-[#772c37]/65 bg-[#fff9f3]/65 p-1 text-center text-[clamp(.5rem,1.5cqw,.78rem)] font-bold uppercase leading-tight tracking-[.08em] text-[#681e2b] ${portraitOnRight ? "right-[4.5%]" : "left-[4.5%]"}`}
         >
           <span>{dateBadge}</span>
         </div>
       )}
 
       <div
-        className="recipient-poster__copy absolute z-40 w-[41.5%] text-left"
+        className="recipient-poster__copy absolute z-40 w-[42%] text-left"
         style={{ left: `${textPositionX}%`, bottom: `${textPositionY}%` }}
       >
         <h1
           id="recipient-poster-title"
-          className="m-0 font-sans text-[clamp(1.4rem,8.5cqw,4rem)] font-black leading-[.84] tracking-[-.065em] text-[#681d2a]"
+          className="m-0 font-sans text-[clamp(1.65rem,11cqw,4.6rem)] font-black leading-[.84] tracking-[-.065em] text-[#681d2a]"
         >
           <span className="recipient-poster__heading-line block">
             {isBirthday ? (
@@ -162,7 +176,7 @@ export default function RecipientPoster({
           <span
             className="poster-recipient-name recipient-poster__name mt-[.1em] block"
             style={{
-              fontSize: `clamp(${nameMinRem}rem, ${Math.max(1.3, 6.5 * nameScale)}cqw, ${nameMaxRem}rem)`,
+              fontSize: `clamp(${nameMinRem}rem, ${Math.max(1.55, 9 * nameScale)}cqw, ${nameMaxRem}rem)`,
             }}
           >
             {recipientName}

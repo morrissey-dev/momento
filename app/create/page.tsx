@@ -23,6 +23,7 @@ type MemoryDraft = {
   useInFilmstrip: boolean;
 };
 type BackgroundRemovalFeedback = { memoryId: string; kind: "error" | "success"; message: string };
+type PosterComposition = "classic" | "mirror" | "photo-led" | "custom";
 const occasions = ["Birthday", "Graduation", "Achievement", "Appreciation", "Friendship", "Farewell", "Congratulations", "Just Because"];
 const themes = [
   { id: "rose", name: "Rose", className: "from-rose-950 via-rose-900 to-stone-950" },
@@ -58,6 +59,7 @@ export default function CreatePage() {
   const [posterForegroundOnTop, setPosterForegroundOnTop] = useState(true);
   const [posterTextPositionX, setPosterTextPositionX] = useState(54);
   const [posterTextPositionY, setPosterTextPositionY] = useState(5);
+  const [posterComposition, setPosterComposition] = useState<PosterComposition>("classic");
   const [posterTopHeading, setPosterTopHeading] = useState(initialPosterCopy.topHeading);
   const [posterSupportingMessage, setPosterSupportingMessage] = useState(initialPosterCopy.supportingMessage);
   const [posterDateBadge, setPosterDateBadge] = useState("");
@@ -131,6 +133,41 @@ export default function CreatePage() {
     if (recipientBirthdayDay && Number(recipientBirthdayDay) > maximumDay) {
       setRecipientBirthdayDay("");
     }
+  }
+
+  function applyPosterComposition(composition: Exclude<PosterComposition, "custom">) {
+    setPosterComposition(composition);
+    setPosterForegroundOnTop(true);
+
+    if (composition === "classic") {
+      setPosterForegroundX(0);
+      setPosterForegroundY(8);
+      setPosterForegroundScale(100);
+      setPosterForegroundFit("contain");
+      setPosterBackgroundOpacity(55);
+      setPosterTextPositionX(54);
+      setPosterTextPositionY(5);
+      return;
+    }
+
+    if (composition === "mirror") {
+      setPosterForegroundX(42);
+      setPosterForegroundY(8);
+      setPosterForegroundScale(100);
+      setPosterForegroundFit("contain");
+      setPosterBackgroundOpacity(48);
+      setPosterTextPositionX(5);
+      setPosterTextPositionY(5);
+      return;
+    }
+
+    setPosterForegroundX(0);
+    setPosterForegroundY(2);
+    setPosterForegroundScale(115);
+    setPosterForegroundFit("contain");
+    setPosterBackgroundOpacity(42);
+    setPosterTextPositionX(52);
+    setPosterTextPositionY(3);
   }
 
   function handlePhotoUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -569,6 +606,34 @@ export default function CreatePage() {
             </div>
           </fieldset>
           {memories.length > 0 && <fieldset className="mt-6 rounded-2xl border border-[#eaded5] bg-[#fffaf5] p-4 sm:p-5">
+            <legend className="px-2 font-semibold">Choose a poster composition</legend>
+            <p className="text-sm text-[#7c6d65]">Choose the arrangement first. You can fine-tune every position below. The same arrangement is saved for the recipient.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {([
+                { value: "classic", title: "Classic poster", description: "Portrait left, greeting on the right." },
+                { value: "mirror", title: "Mirrored poster", description: "Portrait right, greeting on the left." },
+                { value: "photo-led", title: "Portrait-led", description: "Larger portrait with a softer background." },
+              ] as const).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={posterComposition === option.value}
+                  onClick={() => applyPosterComposition(option.value)}
+                  className={`rounded-xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d97745] ${posterComposition === option.value ? "border-[#d97745] bg-white ring-2 ring-[#d97745]/20" : "border-[#eaded5] bg-white/60 hover:bg-white"}`}
+                >
+                  <span className="relative mx-auto block aspect-[4/5] w-16 overflow-hidden rounded-md bg-[#f2ded8] shadow-inner">
+                    <span className={`absolute top-0 h-[75%] w-[75%] bg-[#bd8b8c]/55 ${option.value === "mirror" ? "left-0" : "right-0"}`} />
+                    <span className={`absolute bottom-0 h-[82%] w-[52%] bg-[#6e3d46]/75 ${option.value === "mirror" ? "right-0" : "left-0"}`} />
+                    <span className={`absolute bottom-2 h-[25%] w-[38%] bg-[#681d2a] ${option.value === "mirror" ? "left-1" : "right-1"}`} />
+                  </span>
+                  <span className="mt-3 block font-semibold">{option.title}</span>
+                  <span className="mt-1 block text-xs leading-5 text-[#7c6d65]">{option.description}</span>
+                </button>
+              ))}
+            </div>
+            {posterComposition === "custom" && <p className="mt-3 text-sm font-medium text-[#9a4d2c]">Custom arrangement — your manual adjustments are active.</p>}
+          </fieldset>}
+          {memories.length > 0 && <fieldset className="mt-6 rounded-2xl border border-[#eaded5] bg-[#fffaf5] p-4 sm:p-5">
             <legend className="px-2 font-semibold">Poster photo placement</legend>
             <p className="text-sm text-[#7c6d65]">Fine-tune the faded portrait and foreground photo. Changes appear in your preview.</p>
             <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -579,23 +644,23 @@ export default function CreatePage() {
                 <label htmlFor="poster-background-y" className="mt-3 flex justify-between gap-3 text-sm"><span>Vertical crop</span><span>{posterBackgroundY}%</span></label>
                 <input id="poster-background-y" type="range" min="0" max="100" value={posterBackgroundY} onChange={(event) => setPosterBackgroundY(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
                 <label htmlFor="poster-background-opacity" className="mt-3 flex justify-between gap-3 text-sm"><span>Portrait opacity</span><span>{posterBackgroundOpacity}%</span></label>
-                <input id="poster-background-opacity" type="range" min="25" max="75" value={posterBackgroundOpacity} onChange={(event) => setPosterBackgroundOpacity(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <input id="poster-background-opacity" type="range" min="25" max="75" value={posterBackgroundOpacity} onChange={(event) => { setPosterComposition("custom"); setPosterBackgroundOpacity(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
               </div>
               <div>
                 <h3 className="font-semibold">Foreground portrait</h3>
                 <label htmlFor="poster-foreground-x" className="mt-3 flex justify-between gap-3 text-sm"><span>Horizontal position</span><span>{posterForegroundX}%</span></label>
-                <input id="poster-foreground-x" type="range" min="0" max="16" value={posterForegroundX} onChange={(event) => setPosterForegroundX(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <input id="poster-foreground-x" type="range" min="0" max="42" value={posterForegroundX} onChange={(event) => { setPosterComposition("custom"); setPosterForegroundX(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
                 <label htmlFor="poster-foreground-y" className="mt-3 flex justify-between gap-3 text-sm"><span>Vertical position</span><span>{posterForegroundY}%</span></label>
-                <input id="poster-foreground-y" type="range" min="0" max="18" value={posterForegroundY} onChange={(event) => setPosterForegroundY(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <input id="poster-foreground-y" type="range" min="0" max="18" value={posterForegroundY} onChange={(event) => { setPosterComposition("custom"); setPosterForegroundY(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
                 <label htmlFor="poster-foreground-scale" className="mt-3 flex justify-between gap-3 text-sm"><span>Photo size</span><span>{posterForegroundScale}%</span></label>
-                <input id="poster-foreground-scale" type="range" min="80" max="120" value={posterForegroundScale} onChange={(event) => setPosterForegroundScale(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <input id="poster-foreground-scale" type="range" min="80" max="120" value={posterForegroundScale} onChange={(event) => { setPosterComposition("custom"); setPosterForegroundScale(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
                 <label htmlFor="poster-foreground-fit" className="mt-3 block text-sm">Cropping</label>
-                <select id="poster-foreground-fit" value={posterForegroundFit} onChange={(event) => setPosterForegroundFit(event.target.value === "cover" ? "cover" : "contain")} className="mt-1 w-full rounded-lg border border-[#d9c9bf] bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">
+                <select id="poster-foreground-fit" value={posterForegroundFit} onChange={(event) => { setPosterComposition("custom"); setPosterForegroundFit(event.target.value === "cover" ? "cover" : "contain"); }} className="mt-1 w-full rounded-lg border border-[#d9c9bf] bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">
                   <option value="contain">Show full photo</option>
                   <option value="cover">Fill frame (crop edges)</option>
                 </select>
                 <label htmlFor="poster-layer-order" className="mt-3 block text-sm">Photo layer order</label>
-                <select id="poster-layer-order" value={posterForegroundOnTop ? "foreground" : "background"} onChange={(event) => setPosterForegroundOnTop(event.target.value === "foreground")} className="mt-1 w-full rounded-lg border border-[#d9c9bf] bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">
+                <select id="poster-layer-order" value={posterForegroundOnTop ? "foreground" : "background"} onChange={(event) => { setPosterComposition("custom"); setPosterForegroundOnTop(event.target.value === "foreground"); }} className="mt-1 w-full rounded-lg border border-[#d9c9bf] bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d97745]">
                   <option value="foreground">Foreground in front</option>
                   <option value="background">Faded portrait in front</option>
                 </select>
@@ -603,9 +668,9 @@ export default function CreatePage() {
               <div className="sm:col-span-2">
                 <h3 className="font-semibold">Text placement</h3>
                 <label htmlFor="poster-text-x" className="mt-3 flex justify-between gap-3 text-sm"><span>Horizontal position</span><span>{posterTextPositionX}%</span></label>
-                <input id="poster-text-x" type="range" min="50" max="58" value={posterTextPositionX} onChange={(event) => setPosterTextPositionX(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <input id="poster-text-x" type="range" min="5" max="58" value={posterTextPositionX} onChange={(event) => { setPosterComposition("custom"); setPosterTextPositionX(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
                 <label htmlFor="poster-text-y" className="mt-3 flex justify-between gap-3 text-sm"><span>Distance from bottom</span><span>{posterTextPositionY}%</span></label>
-                <input id="poster-text-y" type="range" min="3" max="10" value={posterTextPositionY} onChange={(event) => setPosterTextPositionY(Number(event.target.value))} className="mt-1 w-full accent-[#d97745]" />
+                <input id="poster-text-y" type="range" min="3" max="10" value={posterTextPositionY} onChange={(event) => { setPosterComposition("custom"); setPosterTextPositionY(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
               </div>
             </div>
           </fieldset>}
@@ -662,6 +727,11 @@ export default function CreatePage() {
               onShowGreeting={() => { setPreviewOpened(false); setPreviewStage(2); }}
             />
           </div>}
+          {selectedForegroundPhoto && !posterForegroundIsCutout && (
+            <p className="mt-3 rounded-xl border border-[#eaded5] bg-white/75 px-4 py-3 text-sm leading-6 text-[#6f5149]">
+              For the exact overlapping portrait effect in your reference poster, the foreground photo needs a transparent background. In Step 2, use “Remove background with AI” (with your consent and a configured Leonardo API key), or upload a transparent PNG. Until then, Momento blends the original photo into the layout rather than pretending it is a cutout.
+            </p>
+          )}
           <div className="mt-6 flex flex-col gap-3 sm:flex-row"><button type="button" disabled={saving} onClick={() => setStep(2)} className="rounded-full border border-[#d9c9bf] px-6 py-4 font-semibold disabled:opacity-60">Edit photos/theme</button><button type="button" disabled={saving} onClick={() => void createSurprise()} className="flex-1 rounded-full bg-[#d97745] px-6 py-4 font-semibold text-white disabled:cursor-wait disabled:opacity-70">{saving ? "Saving your surprise…" : "Create my surprise"}</button></div>
           <p className="mt-4 text-center text-sm text-[#7c6d65]">Your photos and theme are optional. Your message and recipient name are required.</p>
         </section>}

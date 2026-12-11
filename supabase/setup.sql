@@ -23,12 +23,12 @@ create table if not exists public.surprises (
   poster_background_position_x integer not null default 68 check (poster_background_position_x between 0 and 100),
   poster_background_position_y integer not null default 35 check (poster_background_position_y between 0 and 100),
   poster_background_opacity integer not null default 55 check (poster_background_opacity between 25 and 75),
-  poster_foreground_position_x integer not null default 0 check (poster_foreground_position_x between 0 and 16),
+  poster_foreground_position_x integer not null default 0 check (poster_foreground_position_x between 0 and 42),
   poster_foreground_position_y integer not null default 8 check (poster_foreground_position_y between 0 and 18),
   poster_foreground_scale integer not null default 100 check (poster_foreground_scale between 80 and 120),
   poster_foreground_fit text not null default 'contain' check (poster_foreground_fit in ('contain', 'cover')),
   poster_foreground_on_top boolean not null default true,
-  poster_text_position_x integer not null default 54 check (poster_text_position_x between 50 and 58),
+  poster_text_position_x integer not null default 54 check (poster_text_position_x between 5 and 58),
   poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 10),
   created_at timestamptz not null default now()
 );
@@ -58,12 +58,12 @@ alter table public.surprises add column if not exists poster_celebration_intensi
 alter table public.surprises add column if not exists poster_background_position_x integer not null default 68 check (poster_background_position_x between 0 and 100);
 alter table public.surprises add column if not exists poster_background_position_y integer not null default 35 check (poster_background_position_y between 0 and 100);
 alter table public.surprises add column if not exists poster_background_opacity integer not null default 55 check (poster_background_opacity between 25 and 75);
-alter table public.surprises add column if not exists poster_foreground_position_x integer not null default 0 check (poster_foreground_position_x between 0 and 16);
+alter table public.surprises add column if not exists poster_foreground_position_x integer not null default 0 check (poster_foreground_position_x between 0 and 42);
 alter table public.surprises add column if not exists poster_foreground_position_y integer not null default 8 check (poster_foreground_position_y between 0 and 18);
 alter table public.surprises add column if not exists poster_foreground_scale integer not null default 100 check (poster_foreground_scale between 80 and 120);
 alter table public.surprises add column if not exists poster_foreground_fit text not null default 'contain' check (poster_foreground_fit in ('contain', 'cover'));
 alter table public.surprises add column if not exists poster_foreground_on_top boolean not null default true;
-alter table public.surprises add column if not exists poster_text_position_x integer not null default 54 check (poster_text_position_x between 50 and 58);
+alter table public.surprises add column if not exists poster_text_position_x integer not null default 54 check (poster_text_position_x between 5 and 58);
 alter table public.surprises add column if not exists poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 10);
 alter table public.memories add column if not exists id uuid default gen_random_uuid();
 alter table public.memories add column if not exists caption text;
