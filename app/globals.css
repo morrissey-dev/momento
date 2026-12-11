@@ -483,3 +483,21 @@ body {
   .recipient-filmstrip-fallback-reel { animation: none !important; }
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+
+/* Creator-only direct manipulation handles on the poster preview. */
+.poster-editor-layer {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: 1px dashed rgba(104, 29, 42, 0.58);
+  outline-offset: 3px;
+}
+.poster-editor-layer:focus-visible {
+  outline: 3px solid #d97745;
+  outline-offset: 4px;
+}
+.poster-editor-chip {
+  pointer-events: none;
+  white-space: nowrap;
+}

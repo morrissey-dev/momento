@@ -7,6 +7,7 @@ import RecipientPoster from "@/components/poster/RecipientPoster";
 import { normalizeCelebrationIntensity } from "@/lib/celebration";
 import { detectImageTransparency, mayContainTransparency } from "@/lib/imageTransparency";
 import { getPosterCopyDefaults } from "@/lib/posterCopy";
+import { getPosterTheme } from "@/lib/posterThemes";
 
 type RevealMemory = { id: string; image_url: string; caption: string | null; use_in_filmstrip?: boolean | null };
 
@@ -35,6 +36,9 @@ type SurpriseRevealProps = {
   posterForegroundOnTop?: boolean | null;
   posterTextPositionX?: number | null;
   posterTextPositionY?: number | null;
+  posterEditorMode?: boolean;
+  onForegroundPositionChange?: (x: number, y: number) => void;
+  onTextPositionChange?: (x: number, y: number) => void;
   memories: RevealMemory[];
   onShowGreeting?: () => void;
   stage?: 2 | 3;
@@ -45,6 +49,7 @@ type SurpriseRevealProps = {
 
 export default function SurpriseReveal({
   occasion,
+  theme,
   recipientName,
   senderName,
   message,
@@ -67,6 +72,9 @@ export default function SurpriseReveal({
   posterForegroundOnTop = true,
   posterTextPositionX = 54,
   posterTextPositionY = 5,
+  posterEditorMode = false,
+  onForegroundPositionChange,
+  onTextPositionChange,
   memories,
   onShowGreeting,
   stage = 2,
@@ -79,6 +87,7 @@ export default function SurpriseReveal({
   const [finaleBurstActive, setFinaleBurstActive] = useState(false);
   const [detectedForegroundIsCutout, setDetectedForegroundIsCutout] = useState(posterForegroundIsCutout === true);
   const intensity = normalizeCelebrationIntensity(celebrationIntensity);
+  const posterTheme = getPosterTheme(theme);
   const readableName = recipientName.trim() || "there";
   const posterBackground = imageUrl || memories[0]?.image_url || null;
   const posterForeground = foregroundImageUrl || null;
@@ -159,13 +168,20 @@ export default function SurpriseReveal({
         <div className="relative z-10 mx-auto flex min-h-[calc(100vh-3rem)] max-w-5xl flex-col items-center justify-center px-4 py-10 sm:min-h-[calc(100vh-5rem)] sm:px-8">
           <article
             className="recipient-note__content w-full max-w-3xl border-y border-[#fffaf2]/70 bg-[linear-gradient(135deg,rgba(72,40,45,.88),rgba(43,30,32,.74))] px-6 py-8 text-[#fffaf3] shadow-[0_30px_100px_rgba(25,14,16,.38)] backdrop-blur-[3px] sm:px-12 sm:py-12"
-            style={posterBackground ? { backgroundImage: `linear-gradient(135deg,rgba(72,40,45,.88),rgba(43,30,32,.74)),url("${posterBackground}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+            style={{
+              backgroundImage: posterBackground ? `${posterTheme.noteOverlay},url("${posterBackground}")` : posterTheme.noteBackground,
+              backgroundColor: posterTheme.noteSurface,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              color: posterTheme.noteText,
+              borderColor: `${posterTheme.noteAccent}99`,
+            }}
           >
-            <p className="text-center text-xs font-bold uppercase tracking-[0.32em] text-[#ead8b7]">{occasionAccent}</p>
-            <h1 className="mt-4 text-center font-serif text-4xl font-bold sm:text-6xl">{noteHeading}</h1>
-            <p className="mx-auto mt-3 max-w-lg text-center text-sm font-semibold uppercase tracking-[0.22em] text-[#e8d7d2]">For {readableName}</p>
-            <p className="mt-8 whitespace-pre-wrap text-base leading-8 text-[#fffaf6] sm:text-lg sm:leading-9">{message.trim() || "A special message was created just for you."}</p>
-            {senderName.trim() && <p className="mt-8 text-right font-semibold text-[#ead8b7]">With love, <span className="ml-1 font-serif text-3xl italic text-[#fffaf3]">{senderName.trim()}</span></p>}
+            <p className="text-center text-xs font-bold uppercase tracking-[0.32em]" style={{ color: posterTheme.noteAccent }}>{occasionAccent}</p>
+            <h1 className="mt-4 text-center font-serif text-4xl font-bold sm:text-6xl" style={{ color: posterTheme.noteText }}>{noteHeading}</h1>
+            <p className="mx-auto mt-3 max-w-lg text-center text-sm font-semibold uppercase tracking-[0.22em]" style={{ color: posterTheme.noteMuted }}>For {readableName}</p>
+            <p className="mt-8 whitespace-pre-wrap text-base leading-8 sm:text-lg sm:leading-9" style={{ color: posterTheme.noteText }}>{message.trim() || "A special message was created just for you."}</p>
+            {senderName.trim() && <p className="mt-8 text-right font-semibold" style={{ color: posterTheme.noteAccent }}>With love, <span className="ml-1 font-serif text-3xl italic" style={{ color: posterTheme.noteText }}>{senderName.trim()}</span></p>}
             {musicUrl && <a href={musicUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex rounded-full border border-[#fffaf3]/55 px-5 py-3 text-sm font-semibold text-[#fffaf3] underline-offset-4 hover:bg-[#fffaf3]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#fffaf3]">Open your music link<span className="sr-only"> (opens in a new tab)</span></a>}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               {onStageChange && <button type="button" onClick={() => { setFinaleBurstActive(false); onStageChange(2); }} className="rounded-full border border-stone-400 bg-white/75 px-5 py-3 text-sm font-bold text-stone-800 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-800">Back to the poster</button>}
@@ -181,6 +197,10 @@ export default function SurpriseReveal({
     <div className="mx-auto w-full max-w-[736px]">
       <RecipientPoster
         occasion={occasion}
+        theme={theme}
+        editorMode={posterEditorMode}
+        onForegroundPositionChange={onForegroundPositionChange}
+        onTextPositionChange={onTextPositionChange}
         celebrationIntensity={intensity}
         heading={occasionHeading}
         recipientName={readableName}

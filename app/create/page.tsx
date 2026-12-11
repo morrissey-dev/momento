@@ -670,7 +670,7 @@ export default function CreatePage() {
                 <label htmlFor="poster-text-x" className="mt-3 flex justify-between gap-3 text-sm"><span>Horizontal position</span><span>{posterTextPositionX}%</span></label>
                 <input id="poster-text-x" type="range" min="5" max="58" value={posterTextPositionX} onChange={(event) => { setPosterComposition("custom"); setPosterTextPositionX(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
                 <label htmlFor="poster-text-y" className="mt-3 flex justify-between gap-3 text-sm"><span>Distance from bottom</span><span>{posterTextPositionY}%</span></label>
-                <input id="poster-text-y" type="range" min="3" max="10" value={posterTextPositionY} onChange={(event) => { setPosterComposition("custom"); setPosterTextPositionY(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
+                <input id="poster-text-y" type="range" min="3" max="32" value={posterTextPositionY} onChange={(event) => { setPosterComposition("custom"); setPosterTextPositionY(Number(event.target.value)); }} className="mt-1 w-full accent-[#d97745]" />
               </div>
             </div>
           </fieldset>}
@@ -720,6 +720,9 @@ export default function CreatePage() {
               posterForegroundOnTop={posterForegroundOnTop}
               posterTextPositionX={posterTextPositionX}
               posterTextPositionY={posterTextPositionY}
+              posterEditorMode={previewStage === 2}
+              onForegroundPositionChange={(x, y) => { setPosterComposition("custom"); setPosterForegroundX(x); setPosterForegroundY(y); }}
+              onTextPositionChange={(x, y) => { setPosterComposition("custom"); setPosterTextPositionX(x); setPosterTextPositionY(y); }}
               imageAlt={`Photo selected for ${recipientName.trim() || "the recipient"}`}
               memories={memories.map((memory) => ({ id: memory.id, image_url: memory.preview, caption: memory.caption, use_in_filmstrip: memory.useInFilmstrip }))}
               stage={previewStage}
