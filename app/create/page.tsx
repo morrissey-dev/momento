@@ -505,6 +505,11 @@ export default function CreatePage() {
           <h1 className="mt-2 text-3xl font-bold">Photos and a theme</h1>
           <p className="mt-2 text-[#7c6d65]">Both are optional. Photos must be JPEG, PNG, or WebP and 5 MB or smaller (up to 10 photos). PNG transparency is preserved.</p>
           <label htmlFor="photos" className="mt-6 block cursor-pointer rounded-2xl border-2 border-dashed border-[#dfcfc5] bg-[#fffaf5] px-6 py-8 text-center font-semibold hover:border-[#d97745]">Choose photos<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handlePhotoUpload} className="sr-only" /></label>
+          {memories.length > 0 && <div className="mt-5 rounded-2xl border border-[#eaded5] bg-[#fffaf5] p-4">
+            <p className="font-semibold text-[#4b302d]">Build the moving photo filmstrip</p>
+            <p className="mt-1 text-sm leading-6 text-[#6f5b54]">Choose which photos should travel along the two continuous diagonal filmstrips on the opening screen and personal-note screen. For privacy, select only photos without identifiable faces. Momento does not automatically detect faces.</p>
+            <p className="mt-2 text-xs font-semibold text-[#7c3e2e]" aria-live="polite">{memories.filter((memory) => memory.useInFilmstrip).length} of {memories.length} photos selected for the filmstrip</p>
+          </div>}
           {memories.length > 0 && <div className="mt-5 space-y-4">{memories.map((memory, index) => <div key={memory.id} className="flex flex-col gap-4 rounded-2xl border border-[#eaded5] p-4 sm:flex-row">
             <div className="flex shrink-0 gap-3">
               <figure>
@@ -525,13 +530,13 @@ export default function CreatePage() {
               <fieldset className="mt-3 grid gap-2 rounded-xl border border-[#eaded5] p-3 text-sm">
                 <legend className="px-1 font-semibold">Photo role</legend>
                 <label className="inline-flex items-center gap-2"><input type="radio" name="greeting-photo" checked={(backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setBackgroundMemoryId(memory.id)} className="accent-[#d97745]" /> Greeting background</label>
-                <label className="inline-flex items-center gap-2"><input type="radio" name="poster-background-photo" checked={(posterBackgroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setPosterBackgroundMemoryId(memory.id)} className="accent-[#d97745]" /> Poster background portrait</label>
-                <label className="inline-flex items-center gap-2"><input type="radio" name="foreground-photo" checked={(foregroundMemoryId || posterBackgroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setForegroundMemoryId(memory.id)} className="accent-[#d97745]" /> Poster foreground portrait</label>
-                <label className="inline-flex items-start gap-2"><input type="checkbox" checked={memory.useInFilmstrip} onChange={(event) => setMemories((current) => current.map((item) => item.id === memory.id ? { ...item, useInFilmstrip: event.target.checked } : item))} className="mt-1 accent-[#d97745]" /><span><strong>Use in moving filmstrip</strong><br /><span className="text-[#7c6d65]">Only select photos with no identifiable faces. This is a manual check; Momento does not automatically detect faces.</span></span></label>
+                <label className="inline-flex items-center gap-2"><input type="radio" name="poster-background-photo" checked={(posterBackgroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setPosterBackgroundMemoryId(memory.id)} className="accent-[#d97745]" /> Faded poster background</label>
+                <label className="inline-flex items-center gap-2"><input type="radio" name="foreground-photo" checked={(foregroundMemoryId || posterBackgroundMemoryId || backgroundMemoryId || memories[0]?.id) === memory.id} onChange={() => setForegroundMemoryId(memory.id)} className="accent-[#d97745]" /> Main poster subject (foreground)</label>
+                <label className="inline-flex items-start gap-2"><input type="checkbox" checked={memory.useInFilmstrip} onChange={(event) => setMemories((current) => current.map((item) => item.id === memory.id ? { ...item, useInFilmstrip: event.target.checked } : item))} className="mt-1 accent-[#d97745]" /><span><strong>Include this photo in the diagonal filmstrip</strong><br /><span className="text-[#7c6d65]">Choose this only if the photo contains no identifiable faces.</span></span></label>
               </fieldset>
               {!memory.cutoutFile ? (
                 <div className="mt-4 rounded-xl border border-[#eaded5] bg-[#fffaf5] p-3">
-                  <p className="text-sm text-[#594a42]">Optional AI cutout: this selected photo is sent to Leonardo AI’s Remove BG service only after you consent and request processing.</p>
+                  <p className="text-sm leading-6 text-[#594a42]">To get the overlapping portrait effect from your reference poster, use a full-body photo as the main subject. It needs a transparent background so the person can sit naturally in front of the faded background photo. Upload a transparent PNG, or use the AI cutout below after giving consent (a server-side Leonardo API key is required).</p>
                   <label htmlFor={`remove-bg-consent-${memory.id}`} className="mt-3 flex items-start gap-2 text-sm">
                     <input
                       id={`remove-bg-consent-${memory.id}`}
