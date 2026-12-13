@@ -53,4 +53,6 @@ npm run build
 
 The creator can drag the foreground portrait and poster text directly on the live poster preview; keyboard arrow keys and the fine-adjustment sliders remain available. The five saved colour themes now apply to both the poster and the personal-note stage. Existing databases must apply `supabase/add-poster-editor-drag-range.sql` after the earlier poster migrations to enable the expanded text-position range.
 
+The recipient opening screen and personal-note screen use two continuous diagonal photo-filmstrip lanes. The lanes move in opposite directions along their tracks rather than scattering photos around the page. Creators manually choose which photos enter the filmstrip; they should select only photos without identifiable faces because Momento does not automatically detect faces. For the overlapping foreground-person effect in the poster, use a transparent PNG or the optional, consent-based Leonardo AI background-removal flow.
+
 The former `/test-supabase` diagnostic route has been removed.

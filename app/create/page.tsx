@@ -720,6 +720,11 @@ export default function CreatePage() {
 
         {step === 3 && <section>
           <div className="mb-5 text-center"><p className="text-sm font-semibold uppercase tracking-widest text-[#d97745]">Step 3 · Preview</p><h1 className="mx-auto mt-2 max-w-3xl break-words text-3xl font-bold">Your {occasion.toLowerCase()} surprise for {recipientName.trim()}</h1><p className="mt-2 text-[#7c6d65]">Preview both the greeting and the revealed message.</p></div>
+          {memories.length > 0 && !memories.some((memory) => memory.useInFilmstrip) && (
+            <p role="status" className="mb-4 rounded-xl border border-[#eaded5] bg-[#fffaf5] px-4 py-3 text-sm leading-6 text-[#6f5149]">
+              Your photos are uploaded, but none are selected for the moving filmstrip yet. Return to Step 2 and include at least one photo without identifiable faces to show the diagonal filmstrip on the opening and note screens.
+            </p>
+          )}
           {!previewOpened ? (
             <RecipientCover
               occasion={occasion}
