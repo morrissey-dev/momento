@@ -12,6 +12,7 @@ create table if not exists public.surprises (
   music_url text,
   theme text,
   background_image_url text,
+  poster_background_image_url text,
   poster_foreground_image_url text,
   poster_foreground_is_cutout boolean not null default false,
   poster_top_heading text check (poster_top_heading is null or char_length(poster_top_heading) <= 100),
@@ -22,13 +23,13 @@ create table if not exists public.surprises (
   poster_background_position_x integer not null default 68 check (poster_background_position_x between 0 and 100),
   poster_background_position_y integer not null default 35 check (poster_background_position_y between 0 and 100),
   poster_background_opacity integer not null default 55 check (poster_background_opacity between 25 and 75),
-  poster_foreground_position_x integer not null default 0 check (poster_foreground_position_x between 0 and 16),
+  poster_foreground_position_x integer not null default 0 check (poster_foreground_position_x between 0 and 42),
   poster_foreground_position_y integer not null default 8 check (poster_foreground_position_y between 0 and 18),
   poster_foreground_scale integer not null default 100 check (poster_foreground_scale between 80 and 120),
   poster_foreground_fit text not null default 'contain' check (poster_foreground_fit in ('contain', 'cover')),
   poster_foreground_on_top boolean not null default true,
-  poster_text_position_x integer not null default 54 check (poster_text_position_x between 50 and 58),
-  poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 10),
+  poster_text_position_x integer not null default 54 check (poster_text_position_x between 5 and 58),
+  poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 32),
   created_at timestamptz not null default now()
 );
 create table if not exists public.memories (
@@ -44,6 +45,7 @@ create table if not exists public.memories (
 alter table public.surprises add column if not exists music_url text;
 alter table public.surprises add column if not exists theme text;
 alter table public.surprises add column if not exists background_image_url text;
+alter table public.surprises add column if not exists poster_background_image_url text;
 alter table public.surprises add column if not exists recipient_birthday_day smallint check (recipient_birthday_day is null or recipient_birthday_day between 1 and 31);
 alter table public.surprises add column if not exists recipient_birthday_month smallint check (recipient_birthday_month is null or recipient_birthday_month between 1 and 12);
 alter table public.surprises add column if not exists poster_foreground_image_url text;
@@ -56,13 +58,13 @@ alter table public.surprises add column if not exists poster_celebration_intensi
 alter table public.surprises add column if not exists poster_background_position_x integer not null default 68 check (poster_background_position_x between 0 and 100);
 alter table public.surprises add column if not exists poster_background_position_y integer not null default 35 check (poster_background_position_y between 0 and 100);
 alter table public.surprises add column if not exists poster_background_opacity integer not null default 55 check (poster_background_opacity between 25 and 75);
-alter table public.surprises add column if not exists poster_foreground_position_x integer not null default 0 check (poster_foreground_position_x between 0 and 16);
+alter table public.surprises add column if not exists poster_foreground_position_x integer not null default 0 check (poster_foreground_position_x between 0 and 42);
 alter table public.surprises add column if not exists poster_foreground_position_y integer not null default 8 check (poster_foreground_position_y between 0 and 18);
 alter table public.surprises add column if not exists poster_foreground_scale integer not null default 100 check (poster_foreground_scale between 80 and 120);
 alter table public.surprises add column if not exists poster_foreground_fit text not null default 'contain' check (poster_foreground_fit in ('contain', 'cover'));
 alter table public.surprises add column if not exists poster_foreground_on_top boolean not null default true;
-alter table public.surprises add column if not exists poster_text_position_x integer not null default 54 check (poster_text_position_x between 50 and 58);
-alter table public.surprises add column if not exists poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 10);
+alter table public.surprises add column if not exists poster_text_position_x integer not null default 54 check (poster_text_position_x between 5 and 58);
+alter table public.surprises add column if not exists poster_text_position_y integer not null default 5 check (poster_text_position_y between 3 and 32);
 alter table public.memories add column if not exists id uuid default gen_random_uuid();
 alter table public.memories add column if not exists caption text;
 alter table public.memories add column if not exists use_in_filmstrip boolean not null default false;
@@ -142,6 +144,7 @@ as $$
       'music_url', s.music_url,
       'theme', s.theme,
       'background_image_url', s.background_image_url,
+      'poster_background_image_url', s.poster_background_image_url,
       'poster_foreground_image_url', s.poster_foreground_image_url,
       'poster_foreground_is_cutout', s.poster_foreground_is_cutout,
       'poster_top_heading', s.poster_top_heading,
