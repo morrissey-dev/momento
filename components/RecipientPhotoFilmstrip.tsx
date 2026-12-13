@@ -34,30 +34,32 @@ export default function RecipientPhotoFilmstrip({
     { length: sequenceLength },
     (_, index) => eligiblePhotos[index % eligiblePhotos.length]
   );
-  const sets = [forwardSequence, [...forwardSequence].reverse()];
+  const sequences = [forwardSequence, [...forwardSequence].reverse()];
 
   return (
     <div aria-hidden="true" className={`recipient-filmstrip ${className}`}>
-      {sets.map((sequence, stripIndex) => (
+      {sequences.map((sequence, stripIndex) => (
         <div
           key={stripIndex}
-          className={`recipient-filmstrip-track recipient-filmstrip-track-${stripIndex + 1}`}
+          className={`recipient-filmstrip-lane recipient-filmstrip-lane-${stripIndex + 1}`}
         >
-          {Array.from({ length: REPEATED_SEQUENCES }, (_, copyIndex) => (
-            <div className="recipient-filmstrip-sequence" key={copyIndex}>
-              {sequence.map((photo, photoIndex) => (
-                <img
-                  key={`${copyIndex}-${photo.id}-${photoIndex}`}
-                  src={photo.image_url}
-                  alt=""
-                  loading={copyIndex < 2 && photoIndex < 4 ? "eager" : "lazy"}
-                  decoding="async"
-                  draggable={false}
-                  className="recipient-filmstrip-image"
-                />
-              ))}
-            </div>
-          ))}
+          <div className={`recipient-filmstrip-track recipient-filmstrip-track-${stripIndex + 1}`}>
+            {Array.from({ length: REPEATED_SEQUENCES }, (_, copyIndex) => (
+              <div className="recipient-filmstrip-sequence" key={copyIndex}>
+                {sequence.map((photo, photoIndex) => (
+                  <img
+                    key={`${copyIndex}-${photo.id}-${photoIndex}`}
+                    src={photo.image_url}
+                    alt=""
+                    loading={copyIndex < 2 && photoIndex < 4 ? "eager" : "lazy"}
+                    decoding="async"
+                    draggable={false}
+                    className="recipient-filmstrip-image"
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       ))}
       <div className="recipient-filmstrip-shade" />

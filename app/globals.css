@@ -250,23 +250,41 @@ body {
 
 .recipient-filmstrip {
   position: absolute;
-  inset: -22vh -22vw;
+  inset: 0;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
   background: linear-gradient(135deg, #2b1f1a 0%, #7c5e50 48%, #d7b29d 100%);
 }
 
-.recipient-filmstrip-track {
+.recipient-filmstrip-lane {
   position: absolute;
-  left: -24%;
+  left: -25%;
+  display: flex;
+  width: 150%;
+  height: clamp(150px, 24vh, 240px);
+  align-items: center;
+  overflow: hidden;
+  border-block: 18px solid #211714;
+  background: #211714;
+  transform: rotate(40deg);
+  transform-origin: center;
+}
+
+.recipient-filmstrip-lane-1 {
+  top: calc(20vh - 12vh);
+}
+
+.recipient-filmstrip-lane-2 {
+  top: calc(80vh - 12vh);
+}
+
+.recipient-filmstrip-track {
   display: flex;
   width: max-content;
-  height: 34%;
-  min-height: 180px;
+  height: 100%;
+  flex: none;
   align-items: center;
-  border-block: 20px solid #211714;
-  background: #211714;
   will-change: transform;
 }
 
@@ -274,45 +292,43 @@ body {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
-  padding-right: 10px;
+  gap: 8px;
+  padding-right: 8px;
 }
 
 .recipient-filmstrip-image {
-  width: clamp(150px, 19vw, 280px);
-  height: clamp(210px, 27vw, 390px);
+  width: clamp(110px, 15vw, 220px);
+  height: clamp(130px, 22vh, 205px);
   flex: none;
-  border-inline: 5px solid #3b2a25;
-  border-radius: 0;
+  border-inline: 4px solid #3b2a25;
+  border-radius: 3px;
   object-fit: cover;
   box-shadow: 0 14px 35px rgba(24, 16, 13, 0.24);
   user-select: none;
 }
 
-.recipient-filmstrip-track::before,
-.recipient-filmstrip-track::after {
+.recipient-filmstrip-lane::before,
+.recipient-filmstrip-lane::after {
   position: absolute;
   left: 0;
+  z-index: 2;
   width: 100%;
-  height: 12px;
+  height: 10px;
   background: repeating-linear-gradient(90deg, #d9bba2 0 12px, transparent 12px 24px);
   content: "";
-  opacity: 0.62;
+  opacity: 0.68;
+  pointer-events: none;
 }
 
-.recipient-filmstrip-track::before { top: -16px; }
-.recipient-filmstrip-track::after { bottom: -16px; }
+.recipient-filmstrip-lane::before { top: -15px; }
+.recipient-filmstrip-lane::after { bottom: -15px; }
 
 .recipient-filmstrip-track-1 {
-  top: 8%;
-  transform: rotate(7deg);
-  animation: recipient-filmstrip-down-right 38s linear infinite;
+  animation: recipient-filmstrip-down-right 34s linear infinite;
 }
 
 .recipient-filmstrip-track-2 {
-  top: 58%;
-  transform: rotate(7deg);
-  animation: recipient-filmstrip-up-left 44s linear infinite;
+  animation: recipient-filmstrip-up-left 40s linear infinite;
 }
 
 .recipient-filmstrip-shade {
@@ -321,7 +337,7 @@ body {
   pointer-events: none;
   background:
     radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.12), transparent 36%),
-    linear-gradient(90deg, rgba(34, 24, 20, 0.42), rgba(34, 24, 20, 0.08) 45%, rgba(34, 24, 20, 0.42));
+    linear-gradient(90deg, rgba(34, 24, 20, 0.26), rgba(34, 24, 20, 0.02) 45%, rgba(34, 24, 20, 0.26));
 }
 
 .recipient-filmstrip-fallback {
@@ -338,10 +354,9 @@ body {
 
 .recipient-filmstrip-fallback-reel {
   position: absolute;
-  left: -24%;
+  left: -25%;
   width: 150%;
-  height: 30%;
-  min-height: 170px;
+  height: clamp(150px, 24vh, 240px);
   border-block: 18px solid #211714;
   background:
     repeating-linear-gradient(90deg, #b47f6b 0 148px, #211714 148px 160px);
@@ -362,13 +377,13 @@ body {
 .recipient-filmstrip-fallback-reel::before { top: -15px; }
 .recipient-filmstrip-fallback-reel::after { bottom: -15px; }
 .recipient-filmstrip-fallback-reel.reel-one {
-  top: 12%;
-  transform: rotate(7deg);
+  top: calc(20vh - 12vh);
+  transform: rotate(40deg);
   animation: recipient-filmstrip-fallback-forward 34s linear infinite;
 }
 .recipient-filmstrip-fallback-reel.reel-two {
-  top: 58%;
-  transform: rotate(7deg);
+  top: calc(80vh - 12vh);
+  transform: rotate(40deg);
   animation: recipient-filmstrip-fallback-reverse 38s linear infinite;
 }
 
@@ -392,13 +407,14 @@ body {
 }
 
 .recipient-cover__filmstrip {
-  z-index: 1;
-  opacity: .82;
+  z-index: 3;
+  opacity: .76;
+  background: transparent;
 }
 
 .recipient-cover__filmstrip .recipient-filmstrip-shade {
   background:
-    linear-gradient(90deg, rgba(48, 25, 26, .08), rgba(48, 25, 26, .02) 48%, rgba(48, 25, 26, .16));
+    linear-gradient(90deg, rgba(48, 25, 26, .02), rgba(48, 25, 26, .01) 48%, rgba(48, 25, 26, .08));
 }
 
 .recipient-cover__foreground {
@@ -411,13 +427,13 @@ body {
 .recipient-cover__button { opacity: 0; animation: poster-detail-appear 700ms 2.85s ease-out both; }
 
 @keyframes recipient-filmstrip-down-right {
-  from { transform: translate3d(-33.333333%, 0, 0) rotate(7deg); }
-  to { transform: translate3d(0, 0, 0) rotate(7deg); }
+  from { transform: translate3d(-33.333333%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
 }
 
 @keyframes recipient-filmstrip-up-left {
-  from { transform: translate3d(0, 0, 0) rotate(7deg); }
-  to { transform: translate3d(-33.333333%, 0, 0) rotate(7deg); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-33.333333%, 0, 0); }
 }
 
 @keyframes recipient-filmstrip-fallback-forward {
@@ -431,18 +447,20 @@ body {
 }
 
 @media (max-width: 640px) {
-  .recipient-filmstrip-track {
-    height: 32%;
-    min-height: 150px;
+  .recipient-filmstrip-lane,
+  .recipient-filmstrip-fallback-reel {
+    height: clamp(140px, 24vh, 190px);
     border-block-width: 14px;
   }
   .recipient-filmstrip-image {
-    width: clamp(110px, 30vw, 190px);
-    height: clamp(160px, 43vw, 260px);
+    width: clamp(100px, 27vw, 170px);
+    height: clamp(120px, 20vh, 175px);
     border-inline-width: 4px;
   }
-  .recipient-filmstrip-track::before,
-  .recipient-filmstrip-track::after {
+  .recipient-filmstrip-lane::before,
+  .recipient-filmstrip-lane::after,
+  .recipient-filmstrip-fallback-reel::before,
+  .recipient-filmstrip-fallback-reel::after {
     height: 8px;
   }
 }
