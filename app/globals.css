@@ -262,7 +262,7 @@ body {
   left: -25%;
   display: flex;
   width: 150%;
-  height: clamp(150px, 24vh, 240px);
+  height: clamp(170px, 30vh, 260px);
   align-items: center;
   overflow: hidden;
   border-block: 18px solid #211714;
@@ -272,11 +272,11 @@ body {
 }
 
 .recipient-filmstrip-lane-1 {
-  top: calc(20vh - 12vh);
+  top: calc(20vh - 15vh);
 }
 
 .recipient-filmstrip-lane-2 {
-  top: calc(80vh - 12vh);
+  top: calc(80vh - 15vh);
 }
 
 .recipient-filmstrip-track {
@@ -320,8 +320,8 @@ body {
   pointer-events: none;
 }
 
-.recipient-filmstrip-lane::before { top: -15px; }
-.recipient-filmstrip-lane::after { bottom: -15px; }
+.recipient-filmstrip-lane::before { top: 2px; }
+.recipient-filmstrip-lane::after { bottom: 2px; }
 
 .recipient-filmstrip-track-1 {
   animation: recipient-filmstrip-down-right 34s linear infinite;
@@ -356,7 +356,7 @@ body {
   position: absolute;
   left: -25%;
   width: 150%;
-  height: clamp(150px, 24vh, 240px);
+  height: clamp(170px, 30vh, 260px);
   border-block: 18px solid #211714;
   background:
     repeating-linear-gradient(90deg, #b47f6b 0 148px, #211714 148px 160px);
@@ -377,12 +377,12 @@ body {
 .recipient-filmstrip-fallback-reel::before { top: -15px; }
 .recipient-filmstrip-fallback-reel::after { bottom: -15px; }
 .recipient-filmstrip-fallback-reel.reel-one {
-  top: calc(20vh - 12vh);
+  top: calc(20vh - 15vh);
   transform: rotate(40deg);
   animation: recipient-filmstrip-fallback-forward 34s linear infinite;
 }
 .recipient-filmstrip-fallback-reel.reel-two {
-  top: calc(80vh - 12vh);
+  top: calc(80vh - 15vh);
   transform: rotate(40deg);
   animation: recipient-filmstrip-fallback-reverse 38s linear infinite;
 }
@@ -449,7 +449,7 @@ body {
 @media (max-width: 640px) {
   .recipient-filmstrip-lane,
   .recipient-filmstrip-fallback-reel {
-    height: clamp(140px, 24vh, 190px);
+    height: clamp(150px, 29vh, 220px);
     border-block-width: 14px;
   }
   .recipient-filmstrip-image {
